@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PhotoStudio from "@/components/PhotoStudio";
+import CatalogSpecButton from "@/components/CatalogSpecButton";
 import { SPEC_CATALOG } from "@/lib/spec";
 
 const faqs = [
@@ -110,14 +111,14 @@ export default function HomePage() {
         </div>
         <div className="catalog-grid">
           {SPEC_CATALOG.map((item, index) => (
-            <Link href="#studio" className="catalog-card" key={item.id}>
+            <CatalogSpecButton key={item.id} id={item.id} label={`${item.label}，${item.widthPx}乘${item.heightPx}像素`}>
               <span className="catalog-number">{String(index + 1).padStart(2, "0")}</span>
               <div>
                 <strong>{item.label}</strong>
                 <p>{item.description}</p>
               </div>
               <span className="catalog-size">{item.widthPx}×{item.heightPx}</span>
-            </Link>
+            </CatalogSpecButton>
           ))}
         </div>
       </section>

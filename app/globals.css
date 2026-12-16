@@ -185,6 +185,11 @@ input[type="number"] { height: 42px; padding: 0 11px; }
 .voice-orb strong { font-size: 13px; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 16px rgba(240,90,54,.12); } }
 .upload-box { border: 1px dashed rgba(23,36,31,.4); background: #faf8ef; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; cursor: pointer; overflow: hidden; position: relative; }
+.upload-box .file-input-hidden { display: none; }
+.upload-box.dragging { border: 2px dashed var(--orange); background: #fff1e9; box-shadow: inset 0 0 0 4px rgba(240,90,54,.08); }
+.upload-select { border: 1px solid var(--ink); border-radius: 4px; background: var(--white); padding: 9px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.drop-hint { margin-top: 8px; color: var(--ink-soft); font-size: 10px; }
+.upload-box.compact img { max-height: 150px; }
 .upload-box input, .portrait-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .consent-card { min-height: 380px; border: 1px solid var(--ink); background: #faf8ef; padding: 28px; display: flex; flex-direction: column; justify-content: center; gap: 13px; }
 .consent-card > strong { font-family: var(--display); font-size: 27px; line-height: 1.15; }
@@ -257,8 +262,14 @@ input[type="number"] { height: 42px; padding: 0 11px; }
 .studio-steps li.current { color: var(--ink); font-weight: 700; }
 .studio-steps li.current > span { color: white; border-color: var(--orange); background: var(--orange); }
 .studio-steps li.complete > span { color: white; border-color: #52745c; background: #52745c; }
-.replace-photo { display: inline-flex; position: relative; overflow: hidden; margin: 4px 0 12px; color: var(--ink-soft); font-size: 11px; cursor: pointer; }
-.replace-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.replace-photo-button { border: 0; padding: 4px 0; margin: 4px 0 12px; background: transparent; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; font-size: 11px; cursor: pointer; }
+.file-input-hidden { display: none; }
+.crop-nudge { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.crop-nudge span { margin-right: auto; color: var(--ink-soft); font-size: 11px; }
+.crop-nudge button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 5px; background: var(--white); cursor: pointer; }
+.crop-nudge button:hover { border-color: var(--orange); color: var(--orange-dark); }
+.progress-spinner { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -2px; border: 2px solid rgba(23,36,31,.25); border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .admin-page { max-width: 1160px; min-height: 75vh; margin: 0 auto; padding: 56px 24px 96px; }
 .admin-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
 .admin-head h1, .admin-login h1 { margin: 0; font-family: var(--font-display, Georgia, serif); font-size: clamp(28px, 4vw, 42px); }
@@ -295,8 +306,9 @@ input[type="number"] { height: 42px; padding: 0 11px; }
 .section-heading .section-kicker { grid-column: 1 / -1; }
 .section-heading > p:last-child { color: var(--ink-soft); font-size: 13px; line-height: 1.8; margin: 0; max-width: 480px; justify-self: end; }
 .catalog-grid { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); }
-.catalog-card { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 15px; min-height: 114px; padding: 20px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background: rgba(255,253,245,.35); transition: background .2s; }
+.catalog-card { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 15px; min-height: 114px; padding: 20px; border: 0; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background: rgba(255,253,245,.35); color: var(--ink); text-align: left; cursor: pointer; transition: background .2s; }
 .catalog-card:hover { background: var(--white); }
+.catalog-card:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
 .catalog-number { font-size: 9px; color: var(--orange-dark); letter-spacing: .15em; align-self: start; padding-top: 4px; }
 .catalog-card strong { font-family: var(--display); font-size: 20px; }
 .catalog-card p { margin: 6px 0 0; font-size: 10px; color: var(--ink-soft); line-height: 1.5; }

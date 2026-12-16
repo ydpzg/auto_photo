@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Area } from "react-easy-crop";
 import PhotoCropper from "./PhotoCropper";
 import FeedbackForm from "./FeedbackForm";
+import ImageDropzone from "./ImageDropzone";
 import { getVisitorId, trackEvent } from "@/lib/analytics-client";
 import {
   BACKGROUNDS,
@@ -94,7 +95,7 @@ async function makeProcessedPhoto(
       foregroundUrl = URL.createObjectURL(cutoutBlob);
       removedBackground = true;
     } catch {
-      onProgress("本地人像分割不可用，先保留原背景继续处理…");
+      throw new Error("换底没有完成，暂未生成照片。你可以关闭“智能换底色”后重试，或换一张背景更清晰的照片。");
     }
   }
 
@@ -182,6 +183,9 @@ export default function PhotoStudio() {
   const [listening, setListening] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(true);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const replacePhotoInputRef = useRef<HTMLInputElement>(null);
+  const manualSpecHandlerRef = useRef<(id: string) => void>(() => {});
 
   useEffect(() => {
     const SpeechRecognitionCtor =
@@ -194,6 +198,30 @@ export default function PhotoStudio() {
       recognitionRef.current?.stop();
     };
   }, []);
+
+  useEffect(() => {
+    const browserWindow = window as Window & { __autoPhotoPendingSpec?: string };
+    function selectCatalogSpec(event: Event) {
+      const id = (event as CustomEvent<unknown>).detail;
+      if (typeof id !== "string") return;
+      delete browserWindow.__autoPhotoPendingSpec;
+      setTab("manual");
+      manualSpecHandlerRef.current(id);
+    }
+    window.addEventListener("select-photo-spec", selectCatalogSpec);
+    if (browserWindow.__autoPhotoPendingSpec) {
+      selectCatalogSpec(new CustomEvent("select-photo-spec", { detail: browserWindow.__autoPhotoPendingSpec }));
+    }
+    return () => window.removeEventListener("select-photo-spec", selectCatalogSpec);
+  }, []);
+
+  useEffect(() => {
+    if (!result) return;
+    resultHeadingRef.current?.focus({ preventScroll: true });
+    document.querySelector(".result-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [result]);
+
+  useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
 
   useEffect(() => {
     if (!sourceFile) {
@@ -222,13 +250,42 @@ export default function PhotoStudio() {
   const requiredSummary = useMemo(() => specSummary(spec), [spec]);
   const requirementsReady = Boolean(parsed) || tab === "manual";
   const currentStep = result ? 3 : requirementsReady ? 2 : 1;
+  const exceedsLimit = Boolean(spec.maxKb && result && result.bytes > spec.maxKb * 1024);
+
+  function updateRequirement(value: string) {
+    setRequirement(value);
+    setParsed(null);
+    setStatus("");
+  }
+
+  function validateImage(file: File, maxBytes: number, kind: "photo" | "screenshot") {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("请选择 JPG、PNG 或 WebP 图片。");
+      return false;
+    }
+    if (file.size > maxBytes) {
+      setError(kind === "photo" ? "照片请控制在 15MB 以内，再试一次。" : "截图请控制在 5MB 以内，再试一次。");
+      return false;
+    }
+    setError("");
+    return true;
+  }
+
+  function selectPortrait(file: File) {
+    if (validateImage(file, 15 * 1024 * 1024, "photo")) setSourceFile(file);
+  }
+
+  function selectScreenshot(file: File) {
+    if (validateImage(file, 5 * 1024 * 1024, "screenshot")) setScreenshotFile(file);
+  }
 
   function applySpec(next: PhotoSpec) {
+    const cropRatioChanged = next.widthPx / next.heightPx !== spec.widthPx / spec.heightPx;
     setSpec(next);
     setResult(null);
     setUnlocked(false);
     setTaskId("");
-    setCropArea(null);
+    if (cropRatioChanged) setCropArea(null);
   }
 
   function updateSpec(patch: Partial<PhotoSpec>) {
@@ -281,7 +338,7 @@ export default function PhotoStudio() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "截图识别失败");
       void trackEvent("ocr_success", { source: "screenshot" });
-      setRequirement(data.text);
+      updateRequirement(data.text);
       await parseRequirement(data.text, "screenshot");
     } catch (caught) {
       void trackEvent("ocr_failure", { source: "screenshot" });
@@ -313,7 +370,7 @@ export default function PhotoStudio() {
       for (let i = 0; i < event.results.length; i += 1) {
         transcript += event.results[i][0].transcript;
       }
-      setRequirement(transcript);
+      updateRequirement(transcript);
     };
     recognition.onerror = (event) => {
       setListening(false);
@@ -324,7 +381,8 @@ export default function PhotoStudio() {
       setBusy("");
     };
     recognitionRef.current = recognition;
-    setRequirement("");
+    updateRequirement("");
+    setParsed(null);
     setError("");
     setListening(true);
     setBusy("parsing");
@@ -333,6 +391,10 @@ export default function PhotoStudio() {
   }
 
   async function generatePhoto() {
+    if (!requirementsReady) {
+      setError("先确认报名要求，或切换到“直接选”选择规格。");
+      return;
+    }
     if (!sourceFile || !cropArea) {
       setError("先上传照片，并调整裁剪框。");
       return;
@@ -398,6 +460,8 @@ export default function PhotoStudio() {
     setStatus("已选择常见规格，请以报名系统原文为准。");
   }
 
+  manualSpecHandlerRef.current = handleManualSpec;
+
   return (
     <section className="studio" id="studio" aria-labelledby="studio-title">
       <div className="studio-head">
@@ -416,13 +480,12 @@ export default function PhotoStudio() {
         })}
       </ol>
 
-      <div className="tabs" role="tablist" aria-label="输入报名要求">
+      <div className="tabs" role="group" aria-label="选择报名要求输入方式">
         {TAB_ITEMS.map((item) => (
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === item.id}
             className={tab === item.id ? "tab active" : "tab"}
+            aria-pressed={tab === item.id}
             key={item.id}
             onClick={() => {
               setTab(item.id);
@@ -443,13 +506,13 @@ export default function PhotoStudio() {
               <textarea
                 id="requirement"
                 value={requirement}
-                onChange={(event) => setRequirement(event.target.value)}
+                onChange={(event) => updateRequirement(event.target.value)}
                 placeholder="例如：白底一寸，295×413像素，照片不超过100KB，JPG格式"
                 rows={6}
               />
               <div className="example-row">
                 {EXAMPLE_REQUIREMENTS.map((example) => (
-                  <button type="button" key={example.label} onClick={() => setRequirement(example.text)}>
+                  <button type="button" key={example.label} onClick={() => updateRequirement(example.text)}>
                     {example.label}
                   </button>
                 ))}
@@ -484,7 +547,7 @@ export default function PhotoStudio() {
               </p>
               <textarea
                 value={requirement}
-                onChange={(event) => setRequirement(event.target.value)}
+                onChange={(event) => updateRequirement(event.target.value)}
                 placeholder="语音识别结果会出现在这里，也可以直接改"
                 rows={3}
               />
@@ -501,21 +564,14 @@ export default function PhotoStudio() {
 
           {tab === "screenshot" && (
             <div className="input-panel">
-              <label className="upload-box compact">
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(event) => setScreenshotFile(event.target.files?.[0] ?? null)}
-                />
-                {screenshotUrl ? (
-                  <img src={screenshotUrl} alt="报名要求截图预览" />
-                ) : (
-                  <>
-                    <strong>上传报名页面截图</strong>
-                    <span>只截要求文字，不要含人脸 · ≤5MB</span>
-                  </>
-                )}
-              </label>
+              <ImageDropzone
+                className="compact"
+                accept="image/png,image/jpeg,image/webp"
+                title="上传报名页面截图"
+                hint="只截要求文字，不要含人脸 · JPG、PNG、WebP · ≤5MB"
+                preview={screenshotUrl || undefined}
+                onSelect={selectScreenshot}
+              />
               {screenshotFile && (
                 <button
                   className="button primary"
@@ -565,8 +621,8 @@ export default function PhotoStudio() {
           {(parsed || tab === "manual" || status) && (
             <div className="spec-receipt">
               <div className="receipt-top">
-                <span>已识别规格</span>
-                <b>{Math.round((parsed?.confidence ?? 1) * 100)}%</b>
+                <span>{parsed ? "已识别规格" : "已选择规格"}</span>
+                {parsed && <b>{Math.round(parsed.confidence * 100)}%</b>}
               </div>
               <strong>{spec.label}</strong>
               <p>{requiredSummary}</p>
@@ -616,19 +672,18 @@ export default function PhotoStudio() {
         <div className="photo-column">
           {!sourceFile ? (
             portraitConsent ? (
-              <label className="upload-box portrait-drop">
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(event) => setSourceFile(event.target.files?.[0] ?? null)}
-                />
+              <ImageDropzone
+                className="portrait-drop"
+                accept="image/jpeg,image/png,image/webp"
+                title="上传一张正脸照"
+                hint="JPG、PNG 或 WebP · ≤15MB · 照片在本地处理"
+                onSelect={selectPortrait}
+              >
                 <div className="face-guide" aria-hidden="true">
                   <span className="head" />
                   <span className="shoulder" />
                 </div>
-                <strong>上传一张正脸照</strong>
-                <span>手机相册 / 拍照 · JPG、PNG、WebP</span>
-              </label>
+              </ImageDropzone>
             ) : (
               <div className="consent-card" aria-labelledby="portrait-consent-title">
                 <p className="section-kicker">敏感个人信息授权</p>
@@ -651,8 +706,9 @@ export default function PhotoStudio() {
             )
           ) : (
             <>
-              <PhotoCropper key={imageUrl} image={imageUrl} aspect={aspect} onComplete={setCropArea} />
-              <label className="replace-photo">照片不合适？换一张<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setSourceFile(event.target.files?.[0] ?? null)} /></label>
+              <PhotoCropper key={`${imageUrl}-${aspect}`} image={imageUrl} aspect={aspect} onComplete={setCropArea} />
+              <button className="replace-photo-button" type="button" onClick={() => replacePhotoInputRef.current?.click()}>照片不合适？换一张</button>
+              <input ref={replacePhotoInputRef} className="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择替换照片" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectPortrait(file); event.currentTarget.value = ""; }} />
               <label className="toggle-row">
                 <input
                   type="checkbox"
@@ -669,7 +725,7 @@ export default function PhotoStudio() {
                 className="button primary full"
                 type="button"
                 onClick={generatePhoto}
-                disabled={busy !== "" || !cropArea}
+                disabled={busy !== "" || !cropArea || !requirementsReady}
               >
                 {busy === "generating" ? "正在生成…" : "生成报名照"}
               </button>
@@ -678,7 +734,7 @@ export default function PhotoStudio() {
         </div>
       </div>
 
-      {status && <div className="studio-status" role="status">{status}</div>}
+      {status && <div className="studio-status" role="status" aria-live="polite">{busy && <span className="progress-spinner" aria-hidden="true" />}{status}</div>}
       {error && <div className="studio-error" role="alert">{error}</div>}
 
       {result && (
@@ -688,15 +744,15 @@ export default function PhotoStudio() {
           </div>
           <div className="result-info">
             <p className="section-kicker">实测结果</p>
-            <h3>这张可以直接交差</h3>
+            <h3 ref={resultHeadingRef} tabIndex={-1}>{exceedsLimit ? "文件大小超出报名要求" : "照片已生成，请核对"}</h3>
             <dl>
               <div><dt>尺寸</dt><dd>{result.width}×{result.height}px</dd></div>
               <div><dt>文件</dt><dd>{(result.bytes / 1024).toFixed(1)}KB</dd></div>
               <div><dt>底色</dt><dd>{backgroundLabel(spec.background)}</dd></div>
               <div><dt>处理</dt><dd>{result.removedBackground ? "本地抠图换底" : "保留原背景"}</dd></div>
             </dl>
-            {result.bytes > (spec.maxKb ?? 999999) * 1024 && (
-              <p className="receipt-warning">已压到最低质量仍超过目标 KB，建议换一张背景更干净的照片。</p>
+            {exceedsLimit && (
+              <p className="receipt-warning">图片为 {(result.bytes / 1024).toFixed(1)}KB，超过目标 {spec.maxKb}KB。可尝试重新裁切或换张背景更简单的照片；继续下载可能无法通过报名系统校验。</p>
             )}
             <button
               className="button primary full"
@@ -704,7 +760,7 @@ export default function PhotoStudio() {
               disabled={busy !== ""}
               onClick={unlockAndDownload}
             >
-              {unlocked ? "再次下载" : "限时免费 · 下载照片"}
+              {unlocked ? "再次下载" : exceedsLimit ? "仍要下载（超出限制）" : "限时免费 · 下载照片"}
             </button>
             <p className="field-hint">限时免费体验，无需支付。下载前请核对尺寸、文件大小和底色。</p>
           </div>

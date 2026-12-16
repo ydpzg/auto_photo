@@ -29,9 +29,17 @@ export default function PhotoCropper({ image, aspect, onComplete }: Props) {
           onCropComplete={(_, pixels) => onComplete(pixels)}
         />
       </div>
+      <div className="crop-nudge" role="group" aria-label="微调照片位置">
+        <span>位置微调</span>
+        <button type="button" aria-label="照片向上移动" onClick={() => setCrop((value) => ({ ...value, y: value.y + 8 }))}>↑</button>
+        <button type="button" aria-label="照片向左移动" onClick={() => setCrop((value) => ({ ...value, x: value.x + 8 }))}>←</button>
+        <button type="button" aria-label="照片向下移动" onClick={() => setCrop((value) => ({ ...value, y: value.y - 8 }))}>↓</button>
+        <button type="button" aria-label="照片向右移动" onClick={() => setCrop((value) => ({ ...value, x: value.x - 8 }))}>→</button>
+      </div>
       <label className="zoom-control">
         <span>缩放</span>
         <input
+          aria-label="缩放照片"
           type="range"
           min={1}
           max={3}
