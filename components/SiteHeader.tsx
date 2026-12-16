@@ -17,7 +17,7 @@ export default function SiteHeader() {
         <Link href="/#specs">常见规格</Link>
         <Link href="/#faq">常见问题</Link>
       </nav>
-      <Link className="header-cta" href="/#studio">1 元出片</Link>
+      <Link className="header-cta" href="/#studio">限时免费制作</Link>
     </header>
   );
 }

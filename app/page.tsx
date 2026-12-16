@@ -8,8 +8,8 @@ const faqs = [
     a: "默认不会。裁切、换底色、压缩都在浏览器本地完成。只有你主动提交截图识别要求时，截图里的文字会经过腾讯云 OCR，不包含人脸。"
   },
   {
-    q: "为什么只要 1 元？",
-    a: "只处理一张报名照的必要步骤，不做美颜、换正装和人工精修。适合已经知道报名要求、只需要快速出片的场景。"
+    q: "现在需要付费吗？",
+    a: "目前是限时免费体验，生成和下载都无需支付。后续如有收费会提前在页面明确说明。"
   },
   {
     q: "能保证通过报名审核吗？",
@@ -50,7 +50,7 @@ export default function HomePage() {
       />
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow"><span>报名照急救站</span> 1 元 · 30 秒 · 不下载 App</p>
+          <p className="eyebrow"><span>报名照急救站</span> 限时免费 · 30 秒 · 不下载 App</p>
           <h1>
             要求发来。
             <br />
@@ -133,7 +133,7 @@ export default function HomePage() {
           <article>
             <span>03</span>
             <h3>核对再下载</h3>
-            <p>结果页直接显示实测尺寸、文件大小和底色。确认无误后 1 元解锁原图。</p>
+            <p>结果页直接显示实测尺寸、文件大小和底色。确认无误后即可免费下载安装到本地。</p>
           </article>
         </div>
       </section>

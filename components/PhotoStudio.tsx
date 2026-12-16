@@ -373,34 +373,9 @@ export default function PhotoStudio() {
 
   async function unlockAndDownload() {
     if (!result) return;
-    setBusy("paying");
-    setError("");
-    try {
-      if (!taskId) throw new Error("任务尚未保存，请重新生成照片。");
-      const orderResponse = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskId })
-      });
-      const orderData = await orderResponse.json();
-      if (!orderResponse.ok) throw new Error(orderData.error || "创建订单失败");
-      if (orderData.mode === "demo") {
-        const payResponse = await fetch(`/api/orders/${orderData.order.id}/mock-pay`, {
-          method: "POST"
-        });
-        const payData = await payResponse.json();
-        if (!payResponse.ok) throw new Error(payData.error || "测试支付失败");
-        setUnlocked(true);
-        setStatus("测试解锁成功，本次不会扣款。");
-        downloadBlob(result.blob, `报名照_${spec.widthPx}x${spec.heightPx}.jpg`);
-      } else {
-        throw new Error("微信支付参数尚未配置完成。");
-      }
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "解锁失败");
-    } finally {
-      setBusy("");
-    }
+    setUnlocked(true);
+    setStatus("限时免费体验，照片已开始下载。");
+    downloadBlob(result.blob, `报名照_${spec.widthPx}x${spec.heightPx}.jpg`);
   }
 
   function handleManualSpec(id: string) {
@@ -688,7 +663,6 @@ export default function PhotoStudio() {
         <div className="result-panel">
           <div className="result-preview">
             <img src={result.url} alt="处理后的报名照预览" />
-            {!unlocked && <div className="watermark">预览 · 1元解锁</div>}
           </div>
           <div className="result-info">
             <p className="section-kicker">实测结果</p>
@@ -708,9 +682,9 @@ export default function PhotoStudio() {
               disabled={busy !== ""}
               onClick={unlockAndDownload}
             >
-              {busy === "paying" ? "正在创建订单…" : unlocked ? "再次下载" : "1元解锁并下载"}
+              {unlocked ? "再次下载" : "限时免费 · 下载照片"}
             </button>
-            <p className="field-hint">当前默认为测试解锁，不会扣款。正式上线前接入微信支付。</p>
+            <p className="field-hint">限时免费体验，无需支付。下载前请核对尺寸、文件大小和底色。</p>
           </div>
         </div>
       )}
