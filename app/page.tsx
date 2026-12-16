@@ -22,13 +22,14 @@ const faqs = [
 ];
 
 export default function HomePage() {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://auto-photo.vercel.app").replace(/\/$/, "");
   const softwareJsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: "一寸通报名照处理",
     applicationCategory: "MultimediaApplication",
     operatingSystem: "Web",
-    offers: { "@type": "Offer", price: "1.00", priceCurrency: "CNY" },
+    offers: { "@type": "Offer", price: "0", priceCurrency: "CNY", description: "限时免费体验" },
     description: "按报名要求自动裁切、换底色、压缩报名照。",
     featureList: ["截图识别报名要求", "语音输入", "指定像素裁切", "换白蓝红底", "压缩到指定KB"]
   };
@@ -41,12 +42,19 @@ export default function HomePage() {
       acceptedAnswer: { "@type": "Answer", text: item.a }
     }))
   };
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "一寸通",
+    url: siteUrl,
+    inLanguage: "zh-CN"
+  };
 
   return (
     <main>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify([softwareJsonLd, faqJsonLd]) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([softwareJsonLd, websiteJsonLd, faqJsonLd]) }}
       />
       <section className="hero">
         <div className="hero-copy">
