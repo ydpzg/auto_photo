@@ -97,6 +97,12 @@ WECHAT_PAY_SERIAL_NO=
 
 当前 `tasks.expires_at` 字段已经保留 24 小时过期时间，但还没有自动清理任务。正式版建议配置定时任务删除过期记录。
 
+### 使用统计与反馈后台
+
+现有 Supabase 项目请在 SQL Editor 执行 `supabase/migrations/20261216_analytics_feedback.sql`。匿名事件只有用户同意统计后才记录；不采集照片、人脸、截图文本、语音全文或 IP。任务表仅存匿名访客 ID（同意统计时）及制作规格元数据。
+
+在 Vercel 环境变量设置 `ADMIN_DASHBOARD_PASSWORD` 为高强度随机密码，然后重新部署。登录地址为 `/admin/insights`，面板提供近 30 天匿名访客数、流程漏斗、每个匿名访客任务量及反馈列表。匿名访客 ID 代表浏览器，不代表真实身份。
+
 ## Vercel 最快内测部署
 
 适合先验证产品，不适合中国大陆正式收费上线。

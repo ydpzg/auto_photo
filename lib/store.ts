@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export interface TaskRecord {
   id: string;
+  visitor_id?: string | null;
   input_type: "text" | "voice" | "screenshot" | "manual";
   raw_text: string | null;
   spec_json: Record<string, unknown>;
@@ -20,6 +21,23 @@ export interface OrderRecord {
   provider_order_id: string | null;
   created_at: string;
   paid_at: string | null;
+}
+
+export interface AnalyticsEventRecord {
+  visitor_id: string;
+  event_name: string;
+  properties: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface FeedbackRecord {
+  id: string;
+  visitor_id: string | null;
+  task_id: string | null;
+  rating: number;
+  issue_type: string;
+  detail: string | null;
+  created_at: string;
 }
 
 const globalStore = globalThis as unknown as {
@@ -114,4 +132,36 @@ export async function markOrderPaid(id: string): Promise<OrderRecord | null> {
     .maybeSingle();
   if (error) throw new Error(error.message);
   return (data as OrderRecord | null) ?? null;
+}
+
+export async function recordAnalyticsEvent(event: AnalyticsEventRecord) {
+  const client = db();
+  if (!client) return;
+  const { error } = await client.from("analytics_events").insert(event);
+  if (error) throw new Error(error.message);
+}
+
+export async function createFeedback(input: Omit<FeedbackRecord, "id" | "created_at">) {
+  const client = db();
+  if (!client) throw new Error("反馈存储未配置");
+  const { data, error } = await client.from("feedback").insert(input).select("id, created_at").single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function getAdminInsights(since: string) {
+  const client = db();
+  if (!client) throw new Error("Supabase 未配置，后台统计不可用");
+  const [eventsResult, feedbackResult, tasksResult] = await Promise.all([
+    client.from("analytics_events").select("visitor_id,event_name,properties,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(12000),
+    client.from("feedback").select("id,visitor_id,task_id,rating,issue_type,detail,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(300),
+    client.from("tasks").select("id,visitor_id,input_type,status,result_meta,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(10000)
+  ]);
+  const error = eventsResult.error || feedbackResult.error || tasksResult.error;
+  if (error) throw new Error(error.message);
+  return {
+    events: (eventsResult.data ?? []) as AnalyticsEventRecord[],
+    feedback: (feedbackResult.data ?? []) as FeedbackRecord[],
+    tasks: (tasksResult.data ?? []) as Array<Pick<TaskRecord, "id" | "visitor_id" | "input_type" | "status" | "result_meta" | "created_at">>
+  };
 }

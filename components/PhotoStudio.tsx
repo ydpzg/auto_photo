@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Area } from "react-easy-crop";
 import PhotoCropper from "./PhotoCropper";
+import FeedbackForm from "./FeedbackForm";
+import { getVisitorId, trackEvent } from "@/lib/analytics-client";
 import {
   BACKGROUNDS,
   DEFAULT_SPEC,
@@ -47,9 +49,9 @@ const TAB_ITEMS: Array<{ id: InputTab; label: string; hint: string }> = [
 ];
 
 const EXAMPLE_REQUIREMENTS = [
-  "白底一寸，295×413像素，照片不超过100KB，JPG格式",
-  "报名照片要求：本人近照，蓝底，宽413像素，高579像素，200K以内",
-  "身份证照片，白底，358×441，小于100KB"
+  { label: "一寸白底 · ≤100KB", text: "白底一寸，295×413像素，照片不超过100KB，JPG格式" },
+  { label: "蓝底报名照 · ≤200KB", text: "报名照片要求：本人近照，蓝底，宽413像素，高579像素，200K以内" },
+  { label: "身份证照 · 白底", text: "身份证照片，白底，358×441，小于100KB" }
 ];
 
 function loadImage(source: string): Promise<HTMLImageElement> {
@@ -218,6 +220,8 @@ export default function PhotoStudio() {
 
   const aspect = spec.widthPx / spec.heightPx;
   const requiredSummary = useMemo(() => specSummary(spec), [spec]);
+  const requirementsReady = Boolean(parsed) || tab === "manual";
+  const currentStep = result ? 3 : requirementsReady ? 2 : 1;
 
   function applySpec(next: PhotoSpec) {
     setSpec(next);
@@ -247,12 +251,14 @@ export default function PhotoStudio() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "识别失败");
+      void trackEvent("spec_parse_success", { source, confidence: Number(data.confidence ?? 0) });
       const next = data as ParsedRequirement;
       setParsed(next);
       applySpec(next.spec);
       setStatus(next.note || "要求已识别，请核对。");
       return next;
     } catch (caught) {
+      void trackEvent("spec_parse_failure", { source });
       setError(caught instanceof Error ? caught.message : "识别失败，请手动选择规格。");
       return null;
     } finally {
@@ -274,9 +280,11 @@ export default function PhotoStudio() {
       const response = await fetch("/api/ocr", { method: "POST", body });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "截图识别失败");
+      void trackEvent("ocr_success", { source: "screenshot" });
       setRequirement(data.text);
       await parseRequirement(data.text, "screenshot");
     } catch (caught) {
+      void trackEvent("ocr_failure", { source: "screenshot" });
       setError(caught instanceof Error ? caught.message : "截图识别失败");
       setStatus("可以复制截图里的文字，粘贴到第一个入口。");
     } finally {
@@ -330,6 +338,7 @@ export default function PhotoStudio() {
       return;
     }
     setBusy("generating");
+    void trackEvent("photo_generate_start", { source: tab });
     setError("");
     setUnlocked(false);
     setTaskId("");
@@ -345,12 +354,14 @@ export default function PhotoStudio() {
         setStatus
       );
       setResult(output);
+      void trackEvent("photo_generate_success", { source: tab });
       setStatus("照片已生成，请核对尺寸、大小和底色。");
       const taskResponse = await fetch("/api/tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           inputType: tab,
+          visitorId: getVisitorId(),
           rawText: requirement || null,
           spec,
           resultMeta: {
@@ -365,6 +376,7 @@ export default function PhotoStudio() {
       const taskData = await taskResponse.json();
       if (taskResponse.ok) setTaskId(taskData.task.id);
     } catch (caught) {
+      void trackEvent("photo_generate_failure", { source: tab });
       setError(caught instanceof Error ? caught.message : "照片生成失败");
     } finally {
       setBusy("");
@@ -375,6 +387,7 @@ export default function PhotoStudio() {
     if (!result) return;
     setUnlocked(true);
     setStatus("限时免费体验，照片已开始下载。");
+    void trackEvent("photo_download", { source: tab });
     downloadBlob(result.blob, `报名照_${spec.widthPx}x${spec.heightPx}.jpg`);
   }
 
@@ -394,6 +407,14 @@ export default function PhotoStudio() {
         </div>
         <div className="privacy-chip"><span />人脸图片不上传服务器</div>
       </div>
+
+      <ol className="studio-steps" aria-label={`制作进度：第 ${currentStep} 步`}>
+        {["确认报名要求", "上传并裁切", "生成并下载"].map((label, index) => {
+          const number = index + 1;
+          const complete = number === 1 ? requirementsReady : number === 2 ? Boolean(sourceFile && result) : false;
+          return <li key={label} className={`${complete ? "complete" : ""} ${number === currentStep ? "current" : ""}`}><span>{complete ? "✓" : number}</span>{label}</li>;
+        })}
+      </ol>
 
       <div className="tabs" role="tablist" aria-label="输入报名要求">
         {TAB_ITEMS.map((item) => (
@@ -428,8 +449,8 @@ export default function PhotoStudio() {
               />
               <div className="example-row">
                 {EXAMPLE_REQUIREMENTS.map((example) => (
-                  <button type="button" key={example} onClick={() => setRequirement(example)}>
-                    {example.slice(0, 13)}…
+                  <button type="button" key={example.label} onClick={() => setRequirement(example.text)}>
+                    {example.label}
                   </button>
                 ))}
               </div>
@@ -631,6 +652,7 @@ export default function PhotoStudio() {
           ) : (
             <>
               <PhotoCropper key={imageUrl} image={imageUrl} aspect={aspect} onComplete={setCropArea} />
+              <label className="replace-photo">照片不合适？换一张<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setSourceFile(event.target.files?.[0] ?? null)} /></label>
               <label className="toggle-row">
                 <input
                   type="checkbox"
@@ -688,6 +710,7 @@ export default function PhotoStudio() {
           </div>
         </div>
       )}
+      <FeedbackForm taskId={taskId || null} />
     </section>
   );
 }

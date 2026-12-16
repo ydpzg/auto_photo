@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import AnalyticsConsent from "@/components/AnalyticsConsent";
+import PageAnalytics from "@/components/PageAnalytics";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://auto-photo.vercel.app").replace(/\/$/, "");
 
@@ -41,8 +43,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="zh-CN">
       <body>
         <SiteHeader />
+        <PageAnalytics />
         {children}
         <SiteFooter />
+        <AnalyticsConsent />
       </body>
     </html>
   );
