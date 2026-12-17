@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import NextImage from "next/image";
 import type { Area } from "react-easy-crop";
 import PhotoCropper from "./PhotoCropper";
 import FeedbackForm from "./FeedbackForm";
@@ -498,7 +499,7 @@ export default function PhotoStudio() {
         <div className="studio-art" aria-hidden="true">
           <span className="studio-art-orbit" />
           <span className="studio-art-spark">✳</span>
-          <div className="studio-art-photo"><div className="studio-art-portrait"><i /><b /></div><span>证件照 · 预览</span></div>
+          <div className="studio-art-photo"><NextImage src="/images/id-photo-demo.webp" alt="正脸证件照示例" width={720} height={900} priority /><span>正脸示例 · 预览</span></div>
           <div className="studio-art-spec"><strong>295×413</strong><span>像素已就位</span></div>
         </div>
       </div>

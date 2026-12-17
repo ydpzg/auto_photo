@@ -543,11 +543,7 @@ body { background-color: var(--paper); }
 .studio-art-orbit { position: absolute; width: 178px; height: 178px; right: 35px; top: 0; border-radius: 50%; background: #8ed2dc; box-shadow: 0 0 0 14px rgba(255,255,255,.08); }
 .studio-art-photo { position: absolute; z-index: 2; right: 54px; top: 3px; width: 116px; padding: 8px 8px 10px; transform: rotate(5deg); border-radius: 5px; background: #fffefa; box-shadow: 0 16px 30px rgba(8,24,43,.3); }
 .studio-art-photo > span { display: block; padding-top: 7px; color: #68788c; font-size: 8px; letter-spacing: .04em; }
-.studio-art-portrait { height: 125px; position: relative; overflow: hidden; border-radius: 2px; background: linear-gradient(160deg,#83d5df,#58a7be); }
-.studio-art-portrait::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 35% 24%,rgba(255,255,255,.3),transparent 40%); }
-.studio-art-portrait i { position: absolute; z-index: 2; width: 39px; height: 49px; left: 39px; top: 24px; border-radius: 47% 47% 43% 43%; background: #e7b395; }
-.studio-art-portrait i::before { content: ""; position: absolute; left: -2px; right: -2px; top: -4px; height: 20px; border-radius: 60% 60% 30% 30%; background: #27344a; }
-.studio-art-portrait b { position: absolute; width: 78px; height: 67px; left: 20px; bottom: -24px; border-radius: 48% 48% 0 0; background: #f7eee1; }
+.studio-art-photo img { display: block; width: 100%; height: 125px; object-fit: cover; object-position: center 38%; border-radius: 2px; }
 .studio-art-spec { position: absolute; z-index: 3; left: 5px; bottom: 8px; display: grid; gap: 3px; padding: 10px 13px; transform: rotate(-5deg); border: 1px solid rgba(32,52,81,.08); border-radius: 10px; background: #fff9ec; box-shadow: 0 9px 20px rgba(8,24,43,.18); }
 .studio-art-spec strong { color: var(--ink); font-size: 13px; letter-spacing: -.02em; }
 .studio-art-spec span { color: var(--ink-soft); font-size: 8px; }
@@ -600,10 +596,7 @@ body { background-color: var(--paper); }
   .studio-art-orbit { width: 75px; height: 75px; right: -7px; top: 8px; box-shadow: 0 0 0 7px rgba(255,255,255,.08); }
   .studio-art-photo { right: 0; top: 4px; width: 52px; padding: 4px 4px 5px; border-radius: 3px; }
   .studio-art-photo > span { padding-top: 3px; font-size: 5px; }
-  .studio-art-portrait { height: 58px; }
-  .studio-art-portrait i { width: 19px; height: 24px; left: 17px; top: 12px; }
-  .studio-art-portrait i::before { height: 10px; }
-  .studio-art-portrait b { width: 39px; height: 33px; left: 7px; bottom: -13px; }
+  .studio-art-photo img { height: 58px; object-position: center 38%; }
   .studio-art-spec { left: -18px; bottom: 2px; padding: 6px 7px; border-radius: 6px; }
   .studio-art-spec strong { font-size: 8px; }
   .studio-art-spec span { font-size: 6px; }
