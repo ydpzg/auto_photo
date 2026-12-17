@@ -30,7 +30,8 @@ export async function POST(request: Request) {
         ip_address: ipAddress,
         country_code: readGeoHeader(request, "x-vercel-ip-country", 2),
         region_code: readGeoHeader(request, "x-vercel-ip-country-region", 12),
-        city: readGeoHeader(request, "x-vercel-ip-city", 120)
+        city: readGeoHeader(request, "x-vercel-ip-city", 120),
+        network_info_version: "vercel_headers_v1"
       },
       created_at: new Date().toISOString()
     });
