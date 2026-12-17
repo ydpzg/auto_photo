@@ -21,6 +21,10 @@ import {
 
 type InputTab = "text" | "voice" | "manual";
 type BusyState = "" | "parsing" | "ocr" | "generating" | "paying";
+type FaceDetectionState = {
+  status: "idle" | "detecting" | "single" | "multiple" | "none" | "far" | "unavailable";
+  crop: Area | null;
+};
 
 interface ProcessedResult {
   blob: Blob;
@@ -165,6 +169,7 @@ export default function PhotoStudio() {
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [portraitConsent, setPortraitConsent] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
+  const [faceDetection, setFaceDetection] = useState<FaceDetectionState>({ status: "idle", crop: null });
   const [cropArea, setCropArea] = useState<Area | null>(null);
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
   const [screenshotUrl, setScreenshotUrl] = useState("");
@@ -233,6 +238,46 @@ export default function PhotoStudio() {
   }, [sourceFile]);
 
   useEffect(() => {
+    if (!imageUrl) {
+      setFaceDetection({ status: "idle", crop: null });
+      return;
+    }
+
+    let cancelled = false;
+    setFaceDetection({ status: "detecting", crop: null });
+    setCropArea(null);
+
+    void (async () => {
+      try {
+        const image = await loadImage(imageUrl);
+        const detector = await getFaceDetector();
+        const detections = detector.detect(image).detections.filter((detection) =>
+          detection.boundingBox && (detection.categories[0]?.score ?? 0) >= 0.55
+        );
+        if (cancelled) return;
+
+        if (detections.length === 1 && detections[0].boundingBox) {
+          const face = detections[0].boundingBox;
+          if (face.height < image.naturalHeight * 0.025) {
+            setFaceDetection({ status: "far", crop: null });
+          } else {
+            setFaceDetection({
+              status: "single",
+              crop: getFaceCropArea(face, image.naturalWidth, image.naturalHeight, spec.widthPx / spec.heightPx)
+            });
+          }
+        } else {
+          setFaceDetection({ status: detections.length > 1 ? "multiple" : "none", crop: null });
+        }
+      } catch {
+        if (!cancelled) setFaceDetection({ status: "unavailable", crop: null });
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [imageUrl, spec.heightPx, spec.widthPx]);
+
+  useEffect(() => {
     if (!screenshotFile) {
       setScreenshotUrl("");
       return;
@@ -274,7 +319,11 @@ export default function PhotoStudio() {
   }
 
   function selectPortrait(file: File) {
-    if (validateImage(file, 15 * 1024 * 1024, "photo")) setSourceFile(file);
+    if (validateImage(file, 15 * 1024 * 1024, "photo")) {
+      setFaceDetection({ status: "detecting", crop: null });
+      setCropArea(null);
+      setSourceFile(file);
+    }
   }
 
   function selectScreenshot(file: File) {
@@ -696,16 +745,37 @@ export default function PhotoStudio() {
               )
             ) : (
               <>
-                <PhotoCropper key={`${imageUrl}-${aspect}`} image={imageUrl} aspect={aspect} onComplete={setCropArea} />
-                <button className="replace-photo-button" type="button" onClick={() => replacePhotoInputRef.current?.click()}>换一张照片</button>
-                <input ref={replacePhotoInputRef} className="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择替换照片" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectPortrait(file); event.currentTarget.value = ""; }} />
-                <details className="advanced-settings">
-                  <summary>背景颜色</summary>
-                  <label className="toggle-row"><input type="checkbox" checked={removeBg} onChange={(event) => setRemoveBg(event.target.checked)} disabled={spec.background === "keep"} /><span><strong>自动更换背景</strong><small>首次更换时需加载组件，约 5–15 秒；照片在本地处理</small></span></label>
-                </details>
-                <button className="button primary full" type="button" onClick={generatePhoto} disabled={busy !== "" || !cropArea}>
-                  {busy === "generating" ? "正在做好照片…" : "生成报名照"}
-                </button>
+                {faceDetection.status === "detecting" || !imageUrl ? (
+                  <div className="face-detection-loading" role="status" aria-live="polite">
+                    <span className="progress-spinner" aria-hidden="true" />正在本机定位人脸…
+                  </div>
+                ) : (
+                  <>
+                    <p className={`face-detection-note face-detection-${faceDetection.status}`} role="status" aria-live="polite">
+                      {faceDetection.status === "single" && "已将人脸放入裁切框，请确认头部和肩膀完整。"}
+                      {faceDetection.status === "multiple" && "检测到多张人脸，请拖动照片，把要办理报名的人放进框内。"}
+                      {faceDetection.status === "none" && "没有找到清晰正脸，请拖动照片，把本人移进裁切框。"}
+                      {faceDetection.status === "far" && "人物在照片里比较远，建议换一张近一些的正面照；也可以手动放大调整。"}
+                      {faceDetection.status === "unavailable" && "暂时无法自动定位，请手动拖动照片调整位置。"}
+                    </p>
+                    <PhotoCropper
+                      key={`${imageUrl}-${aspect}`}
+                      image={imageUrl}
+                      aspect={aspect}
+                      initialArea={faceDetection.crop}
+                      onComplete={setCropArea}
+                    />
+                    <button className="replace-photo-button" type="button" onClick={() => replacePhotoInputRef.current?.click()}>换一张照片</button>
+                    <input ref={replacePhotoInputRef} className="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择替换照片" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectPortrait(file); event.currentTarget.value = ""; }} />
+                    <details className="advanced-settings">
+                      <summary>背景颜色</summary>
+                      <label className="toggle-row"><input type="checkbox" checked={removeBg} onChange={(event) => setRemoveBg(event.target.checked)} disabled={spec.background === "keep"} /><span><strong>自动更换背景</strong><small>首次更换时需加载组件，约 5–15 秒；照片在本地处理</small></span></label>
+                    </details>
+                    <button className="button primary full" type="button" onClick={generatePhoto} disabled={busy !== "" || !cropArea}>
+                      {busy === "generating" ? "正在做好照片…" : "生成报名照"}
+                    </button>
+                  </>
+                )}
               </>
             )}
           </div>
@@ -747,6 +817,57 @@ export default function PhotoStudio() {
       <FeedbackForm taskId={taskId || null} />
     </section>
   );
+}
+
+function getFaceCropArea(
+  face: import("@mediapipe/tasks-vision").BoundingBox,
+  imageWidth: number,
+  imageHeight: number,
+  aspect: number
+): Area {
+  const maxHeight = Math.min(imageHeight, imageWidth / aspect);
+  const cropHeight = Math.min(maxHeight, face.height * 4.2);
+  const cropWidth = cropHeight * aspect;
+  const left = Math.max(0, Math.min(imageWidth - cropWidth, face.originX + face.width / 2 - cropWidth / 2));
+  const top = Math.max(0, Math.min(imageHeight - cropHeight, face.originY - cropHeight * 0.08));
+
+  return {
+    x: (left / imageWidth) * 100,
+    y: (top / imageHeight) * 100,
+    width: (cropWidth / imageWidth) * 100,
+    height: (cropHeight / imageHeight) * 100
+  };
+}
+
+let faceDetectorPromise: Promise<import("@mediapipe/tasks-vision").FaceDetector> | null = null;
+
+async function getFaceDetector() {
+  faceDetectorPromise ??= (async () => {
+    const { FilesetResolver, FaceDetector } = await import("@mediapipe/tasks-vision");
+    const vision = await FilesetResolver.forVisionTasks("/mediapipe");
+    const options = {
+      baseOptions: {
+        modelAssetPath: "/models/blaze_face_full_range_sparse.tflite",
+        delegate: "GPU" as const
+      },
+      runningMode: "IMAGE" as const,
+      minDetectionConfidence: 0.55
+    };
+
+    try {
+      return await FaceDetector.createFromOptions(vision, options);
+    } catch {
+      return FaceDetector.createFromOptions(vision, {
+        ...options,
+        baseOptions: { ...options.baseOptions, delegate: "CPU" as const }
+      });
+    }
+  })().catch((error) => {
+    faceDetectorPromise = null;
+    throw error;
+  });
+
+  return faceDetectorPromise;
 }
 
 let imageSegmenterPromise: Promise<import("@mediapipe/tasks-vision").ImageSegmenter> | null = null;

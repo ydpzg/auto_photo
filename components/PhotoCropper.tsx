@@ -6,10 +6,11 @@ import Cropper, { type Area } from "react-easy-crop";
 interface Props {
   image: string;
   aspect: number;
+  initialArea?: Area | null;
   onComplete: (area: Area) => void;
 }
 
-export default function PhotoCropper({ image, aspect, onComplete }: Props) {
+export default function PhotoCropper({ image, aspect, initialArea, onComplete }: Props) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
 
@@ -24,6 +25,7 @@ export default function PhotoCropper({ image, aspect, onComplete }: Props) {
           cropShape="rect"
           showGrid
           objectFit="contain"
+          initialCroppedAreaPercentages={initialArea ?? undefined}
           onCropChange={setCrop}
           onZoomChange={setZoom}
           onCropComplete={(_, pixels) => onComplete(pixels)}

@@ -267,6 +267,9 @@ input[type="number"] { height: 42px; padding: 0 11px; }
 .crop-nudge span { margin-right: auto; color: var(--ink-soft); font-size: 11px; }
 .crop-nudge button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 5px; background: var(--white); cursor: pointer; }
 .crop-nudge button:hover { border-color: var(--orange); color: var(--orange-dark); }
+.face-detection-loading { display: flex; align-items: center; min-height: 84px; padding: 18px; border: 1px solid #dbe7e8; border-radius: 12px; background: #f6fbfa; color: var(--ink-soft); font-size: 13px; }
+.face-detection-note { margin: 0 0 10px; padding: 9px 11px; border-radius: 8px; background: #f3f7f5; color: #425f52; font-size: 11px; line-height: 1.55; }
+.face-detection-multiple, .face-detection-none, .face-detection-far, .face-detection-unavailable { background: #fff8e9; color: #765b23; }
 .progress-spinner { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -2px; border: 2px solid rgba(23,36,31,.25); border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .admin-page { max-width: 1160px; min-height: 75vh; margin: 0 auto; padding: 56px 24px 96px; }
