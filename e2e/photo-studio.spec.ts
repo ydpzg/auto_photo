@@ -13,14 +13,14 @@ const tinyPng = {
 test("mobile homepage immediately shows requirement input and screenshot upload", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("listitem").filter({ hasText: "确认报名要求" })).toHaveAttribute("aria-current", "step");
+  await expect(page.getByRole("listitem").filter({ hasText: "确认要求" })).toHaveAttribute("aria-current", "step");
   const requirement = page.getByLabel("把报名要求粘贴在这里");
   const screenshot = page.getByRole("button", { name: /上传报名要求截图/ });
   await expect(requirement).toBeVisible();
   await expect(screenshot).toBeVisible();
   await expect(requirement).toBeInViewport();
   await expect(screenshot).toBeInViewport();
-  await expect(page.getByRole("button", { name: "识别截图并继续" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "识别要求并继续" })).toBeDisabled();
 });
 
 test("homepage catalog card selects the matching spec", async ({ page }) => {

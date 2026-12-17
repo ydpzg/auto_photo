@@ -488,14 +488,23 @@ export default function PhotoStudio() {
     <section className="studio" id="studio" aria-labelledby="studio-title">
       <div className="studio-head">
         <div>
-          <p className="section-kicker">限时免费 · 无需注册</p>
-          <h1 id="studio-title">报名照，马上做好</h1>
+          <div className="studio-heading-copy">
+            <p className="section-kicker"><span>PHOTO BOOTH</span> · 限时免费</p>
+            <h1 id="studio-title">报名照，轻松搞定</h1>
+            <p className="studio-subtitle">粘贴报名要求，或上传要求截图</p>
+            <div className="privacy-chip"><span />人像照片只在本地处理</div>
+          </div>
         </div>
-        <div className="privacy-chip"><span />人脸图片不上传服务器</div>
+        <div className="studio-art" aria-hidden="true">
+          <span className="studio-art-orbit" />
+          <span className="studio-art-spark">✳</span>
+          <div className="studio-art-photo"><div className="studio-art-portrait"><i /><b /></div><span>证件照 · 预览</span></div>
+          <div className="studio-art-spec"><strong>295×413</strong><span>像素已就位</span></div>
+        </div>
       </div>
 
       <ol className="studio-steps" aria-label={`制作进度：第 ${currentStep} 步`}>
-        {["确认报名要求", "上传并裁切", "生成并下载"].map((label, index) => {
+        {["确认要求", "上传照片", "生成下载"].map((label, index) => {
           const number = index + 1;
           const complete = number === 1 ? requirementsReady : number === 2 ? Boolean(sourceFile && result) : false;
           return <li key={label} aria-current={number === currentStep ? "step" : undefined} className={`${complete ? "complete" : ""} ${number === currentStep ? "current" : ""}`}><span>{complete ? "✓" : number}</span>{label}</li>;
@@ -518,8 +527,8 @@ export default function PhotoStudio() {
                     id="requirement"
                     value={requirement}
                     onChange={(event) => updateRequirement(event.target.value)}
-                    placeholder="长按报名要求并点“复制”，再粘贴到这里"
-                    rows={5}
+                    placeholder="粘贴报名要求，例如尺寸、底色、文件大小"
+                    rows={3}
                   />
                   <p>也可以把报名页面截图粘贴或拖到这里</p>
                 </div>
@@ -531,7 +540,11 @@ export default function PhotoStudio() {
                     hint="JPG、PNG、WebP · ≤5MB"
                     preview={screenshotUrl || undefined}
                     onSelect={selectScreenshot}
-                  />
+                  >
+                    <svg className="upload-glyph" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                      <path d="M16 21V5m0 0L9.5 11.5M16 5l6.5 6.5M6 19v7h20v-7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </ImageDropzone>
                   <p>也可以只上传截图，不用输入文字</p>
                 </div>
                 <details className="examples-disclosure">
@@ -561,7 +574,7 @@ export default function PhotoStudio() {
                     disabled={(!requirement.trim() && !screenshotFile) || busy !== ""}
                     onClick={() => requirement.trim() ? parseRequirement(requirement, "text") : runOcr()}
                   >
-                    {busy === "parsing" ? "正在看要求…" : busy === "ocr" ? "正在识别截图…" : requirement.trim() ? "识别要求并继续" : "识别截图并继续"}
+                    {busy === "parsing" ? "正在看要求…" : busy === "ocr" ? "正在识别截图…" : requirement.trim() || !screenshotFile ? "识别要求并继续" : "识别截图并继续"}
                   </button>
                 )}
                 {error && screenshotFile && <button className="button secondary full" type="button" onClick={() => { setScreenshotFile(null); setError(""); }}>改为粘贴文字</button>}
