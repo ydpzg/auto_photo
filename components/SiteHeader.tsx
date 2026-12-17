@@ -9,7 +9,7 @@ export default function SiteHeader() {
         </span>
         <span>
           <strong>一寸通</strong>
-          <small>报名照急救站</small>
+          <small>在线证件照制作</small>
         </span>
       </Link>
       <nav aria-label="主导航">

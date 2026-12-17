@@ -5,20 +5,20 @@ import { SPEC_CATALOG } from "@/lib/spec";
 
 const faqs = [
   {
-    q: "照片会上传到你们服务器吗？",
-    a: "默认不会。裁切、换底色、压缩都在浏览器本地完成。只有你主动提交截图识别要求时，截图里的文字会经过腾讯云 OCR，不包含人脸。"
+    q: "照片会上传到服务器吗？",
+    a: "人像的裁切、换底和压缩在浏览器本地完成，不会上传到一寸通服务器。选择截图识别时，截图会发送给腾讯云 OCR 读取文字。"
   },
   {
-    q: "现在需要付费吗？",
-    a: "目前是限时免费体验，生成和下载都无需支付。后续如有收费会提前在页面明确说明。"
+    q: "使用需要付费吗？",
+    a: "目前免费使用，无需注册。"
   },
   {
-    q: "能保证通过报名审核吗？",
-    a: "不能承诺。工具会按你确认的尺寸、底色和 KB 生成文件，但报名系统可能还有拍摄时间、五官遮挡、清晰度等人工规则，请以官方要求为准。"
+    q: "做好后一定能通过审核吗？",
+    a: "不能保证。不同报名系统还可能检查照片清晰度、拍摄时间和面部遮挡等要求，请按报名页面逐项核对。"
   },
   {
-    q: "没有识别准确怎么办？",
-    a: "直接点“直接选”选择常见规格，或者修改底色和最大 KB。识别失败不会阻塞制作流程。"
+    q: "识别的规格不对怎么办？",
+    a: "返回上一步修改要求，或点“语音输入或手动选规格”后手动选择。尺寸、底色和文件大小都可以再调整。"
   }
 ];
 
@@ -61,7 +61,7 @@ export default function HomePage() {
 
       <section className="spec-section" id="specs">
         <div className="section-heading spec-heading">
-          <p className="section-kicker">报名要求没写清楚？</p>
+          <p className="section-kicker">常用规格参考</p>
           <h2>常见报名照规格</h2>
           <p>点选一个接近的规格即可。报名页面写明了尺寸、底色或文件大小时，请按原页面要求制作。</p>
         </div>
@@ -80,24 +80,24 @@ export default function HomePage() {
 
       <section className="how-section">
         <div className="section-heading">
-          <p className="section-kicker">不是修图软件</p>
-          <h2>只解决“交不上”</h2>
+          <p className="section-kicker">制作流程</p>
+          <h2>从报名要求到照片文件</h2>
         </div>
         <div className="how-grid">
           <article>
             <span>01</span>
-            <h3>看懂要求</h3>
-            <p>粘贴文字、说一句、传截图或手动选。尺寸、底色、KB 被拆成明确参数。</p>
+            <h3>核对照片规格</h3>
+            <p>粘贴文字或上传报名截图，确认照片尺寸、背景色和文件大小。</p>
           </article>
           <article>
             <span>02</span>
-            <h3>按参数处理</h3>
-            <p>指定像素裁切，本地抠图换底色，按目标 KB 逐级压缩，不靠模型瞎猜数字。</p>
+            <h3>上传并调整照片</h3>
+            <p>按选定尺寸裁切，需要时更换背景色，再压缩到指定文件大小。</p>
           </article>
           <article>
             <span>03</span>
-            <h3>核对再下载</h3>
-            <p>结果页直接显示实测尺寸、文件大小和底色。确认无误后即可免费下载安装到本地。</p>
+            <h3>检查后下载</h3>
+            <p>下载前查看照片尺寸、文件大小和背景色，再按报名页面要求确认。</p>
           </article>
         </div>
       </section>
@@ -105,13 +105,13 @@ export default function HomePage() {
       <section className="seo-guides">
         <div>
           <p className="section-kicker">常见问题与尺寸教程</p>
-          <h2>你卡在哪一步？</h2>
+          <h2>照片尺寸与制作说明</h2>
         </div>
         <div className="guide-links">
-          <Link href="/guides/295x413-photo"><span>01</span>295×413 照片怎么制作<em>→</em></Link>
-          <Link href="/guides/photo-under-100kb"><span>02</span>报名照片怎么压到 100KB 以下<em>→</em></Link>
-          <Link href="/guides/one-inch-photo"><span>03</span>一寸照片尺寸与底色说明<em>→</em></Link>
-          <Link href="/guides/white-background-id-photo"><span>04</span>白底证件照怎么快速制作<em>→</em></Link>
+          <Link href="/guides/295x413-photo">295×413 照片怎么制作<em>→</em></Link>
+          <Link href="/guides/photo-under-100kb">报名照片怎么压到 100KB 以下<em>→</em></Link>
+          <Link href="/guides/one-inch-photo">一寸照片尺寸与底色说明<em>→</em></Link>
+          <Link href="/guides/white-background-id-photo">怎么制作白底证件照<em>→</em></Link>
         </div>
       </section>
 
@@ -132,9 +132,9 @@ export default function HomePage() {
       </section>
 
       <section className="final-cta">
-        <p>报名截止还有 20 分钟？</p>
-        <h2>别再研究参数了。</h2>
-        <Link href="#studio" className="button inverse">现在免费制作 <span>→</span></Link>
+        <p>按报名页面要求准备照片</p>
+        <h2>开始制作报名照</h2>
+        <Link href="#studio" className="button inverse">开始制作 <span>→</span></Link>
       </section>
     </main>
   );

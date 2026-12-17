@@ -83,13 +83,13 @@ async function makeProcessedPhoto(
 
   if (removeBg && spec.background !== "keep") {
     try {
-      onProgress("首次加载本地人像分割模型，约 5–15 秒…");
+      onProgress("首次更换背景时需要加载组件，约 5–15 秒…");
       const segmenter = await getImageSegmenter();
       const cutoutBlob = await makeLocalCutout(original, segmenter, onProgress);
       foregroundUrl = URL.createObjectURL(cutoutBlob);
       removedBackground = true;
     } catch {
-      throw new Error("换底没有完成，暂未生成照片。你可以关闭“智能换底色”后重试，或换一张背景更清晰的照片。");
+      throw new Error("更换背景没有完成，照片尚未生成。你可以关闭自动换背景后重试，或换一张背景更简单的照片。");
     }
   }
 
@@ -311,7 +311,7 @@ export default function PhotoStudio() {
     }
     setBusy("parsing");
     setError("");
-    setStatus("正在理解你的报名要求…");
+    setStatus("正在识别照片规格…");
     try {
       const response = await fetch("/api/parse-spec", {
         method: "POST",
@@ -490,8 +490,8 @@ export default function PhotoStudio() {
       <div className="studio-head">
         <div>
           <div className="studio-heading-copy">
-            <p className="section-kicker"><span>PHOTO BOOTH</span> · 限时免费</p>
-            <h1 id="studio-title">报名照，轻松搞定</h1>
+            <p className="section-kicker"><span>证件照制作</span> · 当前免费</p>
+            <h1 id="studio-title">按报名要求制作照片</h1>
             <p className="studio-subtitle">粘贴报名要求，或上传要求截图</p>
             <div className="privacy-chip"><span />人像照片只在本地处理</div>
           </div>
@@ -562,7 +562,7 @@ export default function PhotoStudio() {
                   <div className="input-choice-actions">
                     <p>请选择要识别的内容</p>
                     <button className="button primary full" type="button" disabled={busy !== ""} onClick={() => parseRequirement(requirement, "text")}>
-                      {busy === "parsing" ? "正在看要求…" : "识别粘贴的文字"}
+                      {busy === "parsing" ? "正在识别规格…" : "识别粘贴的文字"}
                     </button>
                     <button className="button secondary full" type="button" disabled={busy !== ""} onClick={runOcr}>
                       {busy === "ocr" ? "正在识别截图…" : "识别上传的截图"}
@@ -575,7 +575,7 @@ export default function PhotoStudio() {
                     disabled={(!requirement.trim() && !screenshotFile) || busy !== ""}
                     onClick={() => requirement.trim() ? parseRequirement(requirement, "text") : runOcr()}
                   >
-                    {busy === "parsing" ? "正在看要求…" : busy === "ocr" ? "正在识别截图…" : requirement.trim() || !screenshotFile ? "识别要求并继续" : "识别截图并继续"}
+                    {busy === "parsing" ? "正在识别规格…" : busy === "ocr" ? "正在识别截图…" : requirement.trim() || !screenshotFile ? "识别要求并继续" : "识别截图并继续"}
                   </button>
                 )}
                 {error && screenshotFile && <button className="button secondary full" type="button" onClick={() => { setScreenshotFile(null); setError(""); }}>改为粘贴文字</button>}
@@ -644,7 +644,7 @@ export default function PhotoStudio() {
       {requirementsReady && !result && (
         <div className="wizard-stage photo-stage">
           <div className="confirmed-requirement">
-            <div className="receipt-top"><span>{parsed ? "已读懂报名要求" : "已选择常见规格"}</span>{parsed && <b>{Math.round(parsed.confidence * 100)}%</b>}</div>
+          <div className="receipt-top"><span>{parsed ? "识别结果" : "已选规格"}</span>{parsed && <b>{Math.round(parsed.confidence * 100)}%</b>}</div>
             <strong>{spec.label}</strong>
             <p>{requiredSummary}</p>
             {parsed?.missingFields.length ? <p className="receipt-warning">还不确定：{parsed.missingFields.join("、")}，请和报名页面核对。</p> : null}
@@ -689,8 +689,8 @@ export default function PhotoStudio() {
                 <button className="replace-photo-button" type="button" onClick={() => replacePhotoInputRef.current?.click()}>换一张照片</button>
                 <input ref={replacePhotoInputRef} className="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择替换照片" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectPortrait(file); event.currentTarget.value = ""; }} />
                 <details className="advanced-settings">
-                  <summary>智能换底色设置</summary>
-                  <label className="toggle-row"><input type="checkbox" checked={removeBg} onChange={(event) => setRemoveBg(event.target.checked)} disabled={spec.background === "keep"} /><span><strong>智能换底色</strong><small>首次加载模型约 5–15 秒；照片在本地处理</small></span></label>
+                  <summary>背景颜色</summary>
+                  <label className="toggle-row"><input type="checkbox" checked={removeBg} onChange={(event) => setRemoveBg(event.target.checked)} disabled={spec.background === "keep"} /><span><strong>自动更换背景</strong><small>首次更换时需加载组件，约 5–15 秒；照片在本地处理</small></span></label>
                 </details>
                 <button className="button primary full" type="button" onClick={generatePhoto} disabled={busy !== "" || !cropArea}>
                   {busy === "generating" ? "正在做好照片…" : "生成报名照"}

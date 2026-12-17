@@ -14,7 +14,7 @@ export default function SiteFooter() {
         <a href="mailto:support@example.com">联系客服</a>
       </nav>
       <p className="footer-note">
-        规格来自公开常见要求，最终以报名系统为准。人脸照片默认仅在浏览器本地处理。
+        规格供参考；报名页面另有说明时，以页面要求为准。人像照片在浏览器本地处理。
       </p>
     </footer>
   );

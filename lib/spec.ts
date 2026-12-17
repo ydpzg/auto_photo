@@ -44,7 +44,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 100,
     format: "jpg",
-    description: "考试报名、简历、工牌最常见规格",
+    description: "报名表、简历等用途；请核对页面要求",
     officialRef: "常见一寸 25×35mm，报名系统可能另有像素或 KB 要求"
   },
   {
@@ -59,7 +59,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 100,
     format: "jpg",
-    description: "驾驶证、部分资格报名常见规格"
+    description: "部分驾驶证业务使用；以办理页面为准"
   },
   {
     id: "large-one-inch",
@@ -73,7 +73,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 200,
     format: "jpg",
-    description: "护照、签证、部分考试常见规格"
+    description: "部分护照、签证业务使用；受理要求各有不同"
   },
   {
     id: "two-inch",
@@ -87,7 +87,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 200,
     format: "jpg",
-    description: "考试报名、证书、档案常见规格"
+    description: "部分考试、证书材料使用；以提交页面为准"
   },
   {
     id: "small-two-inch",
@@ -101,7 +101,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 200,
     format: "jpg",
-    description: "部分考试报名和资格证常用"
+    description: "部分报名材料使用；先核对照片比例"
   },
   {
     id: "id-card",
@@ -115,7 +115,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 100,
     format: "jpg",
-    description: "身份证、社保卡等常见数字相片规格"
+    description: "部分身份证、社保卡办理场景使用"
   },
   {
     id: "driver-license",
@@ -129,7 +129,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 100,
     format: "jpg",
-    description: "驾驶证申领常见规格"
+    description: "驾驶证相关业务；以办理页面为准"
   },
   {
     id: "passport",
@@ -143,7 +143,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 200,
     format: "jpg",
-    description: "护照、签证和部分出国材料常用，请以官方要求为准"
+    description: "护照、签证照片要求因受理机构而异"
   },
   {
     id: "exam-3x4",
@@ -157,7 +157,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 100,
     format: "jpg",
-    description: "比例 3:4、白底，适合未指定毫米尺寸的报名系统"
+    description: "未写明尺寸时可参考；请核对报名页面"
   },
   {
     id: "cet",
@@ -171,7 +171,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#2D72D9",
     maxKb: 200,
     format: "jpg",
-    description: "四六级报名照片，仍须以当次系统提示为准"
+    description: "底色和尺寸按当次报名页面要求"
   },
   {
     id: "teacher-exam",
@@ -185,7 +185,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 200,
     format: "jpg",
-    description: "教资和部分教师招聘常见一寸规格"
+    description: "教资及教师招聘要求可能不同"
   },
   {
     id: "civil-exam",
@@ -199,7 +199,7 @@ export const SPEC_CATALOG: PhotoSpec[] = [
     bgHex: "#FFFFFF",
     maxKb: 100,
     format: "jpg",
-    description: "考公、事业单位报名常见一寸规格"
+    description: "公务员及事业单位报名要求可能不同"
   }
 ];
 

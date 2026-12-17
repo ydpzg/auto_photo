@@ -18,8 +18,8 @@ export const metadata: Metadata = {
   keywords: ["报名照", "证件照", "一寸照片", "295×413", "照片压缩100K", "白底证件照"],
   alternates: { canonical: "/" },
   openGraph: {
-    title: "一寸通报名照制作｜按提示轻松做好",
-    description: "准备报名要求和正脸照，按步骤完成裁切、换底和压缩。人像默认在浏览器本地处理。",
+    title: "一寸通｜在线报名照制作",
+    description: "按报名要求调整照片尺寸、背景色和文件大小。无需注册，人像照片在浏览器本地处理。",
     url: siteUrl,
     siteName: "一寸通",
     locale: "zh_CN",

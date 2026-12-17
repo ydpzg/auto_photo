@@ -284,7 +284,7 @@ export async function parseWithOptionalLlm(input: string): Promise<ParsedRequire
       missingFields,
       sourceText: input,
       matchedBy: "llm",
-      note: "AI 结果已做数字与规格库校验，请最后核对报名系统原文。"
+      note: "请对照报名页面核对尺寸、底色和文件大小。"
     };
   } catch {
     return fallback;
