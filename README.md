@@ -2,6 +2,18 @@
 
 按报名系统要求，快速完成报名照的裁切、换底色、压缩和下载。当前版本是可本地运行的 MVP，不是可以直接公开收款的正式商业版本。
 
+## 线上页面
+
+- [首页：在线制作报名照](https://auto-photo.vercel.app/)
+- [使用数据与反馈后台](https://auto-photo.vercel.app/admin/insights)
+- [一寸照片制作指南](https://auto-photo.vercel.app/guides/one-inch-photo)
+- [295×413 像素照片指南](https://auto-photo.vercel.app/guides/295x413-photo)
+- [照片压缩到 100KB 指南](https://auto-photo.vercel.app/guides/photo-under-100kb)
+- [白底证件照指南](https://auto-photo.vercel.app/guides/white-background-id-photo)
+- [隐私政策](https://auto-photo.vercel.app/policies/privacy)
+- [用户协议](https://auto-photo.vercel.app/policies/terms)
+- [退款说明](https://auto-photo.vercel.app/policies/refund)
+
 ## 当前状态
 
 已完成：
