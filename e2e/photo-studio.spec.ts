@@ -10,6 +10,15 @@ const tinyPng = {
   )
 };
 
+test("mobile homepage gives first-time users one clear start action and preparation hint", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const startButton = page.locator(".hero-actions .button");
+  await expect(startButton).toHaveText(/开始制作/);
+  await expect(page.getByText("把报名页面的要求和一张正脸照准备好，按提示操作，就能做好可下载的报名照。")).toBeVisible();
+  await expect(page.getByRole("link", { name: "没有报名要求？直接选常见规格" })).toBeVisible();
+});
+
 test("homepage catalog card selects the matching spec", async ({ page }) => {
   await page.goto("/");
   const catalogCard = page.getByRole("button", { name: /选择一寸/ }).first();

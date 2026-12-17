@@ -466,8 +466,9 @@ export default function PhotoStudio() {
     <section className="studio" id="studio" aria-labelledby="studio-title">
       <div className="studio-head">
         <div>
-          <p className="section-kicker">30 秒出片 · 本地处理</p>
-          <h2 id="studio-title">把要求交给我</h2>
+          <p className="section-kicker">简单三步 · 人像本地处理</p>
+          <h2 id="studio-title">跟着提示做就行</h2>
+          <p className="studio-intro">先准备好报名要求和一张正脸照。推荐先粘贴要求，再按提示上传照片。</p>
         </div>
         <div className="privacy-chip"><span />人脸图片不上传服务器</div>
       </div>
@@ -762,7 +763,7 @@ export default function PhotoStudio() {
             >
               {unlocked ? "再次下载" : exceedsLimit ? "仍要下载（超出限制）" : "限时免费 · 下载照片"}
             </button>
-            <p className="field-hint">限时免费体验，无需支付。下载前请核对尺寸、文件大小和底色。</p>
+            <p className="field-hint">目前限时免费，无需支付。下载前请核对尺寸、文件大小和底色。</p>
           </div>
         </div>
       )}

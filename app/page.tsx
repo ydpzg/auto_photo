@@ -18,7 +18,7 @@ const faqs = [
   },
   {
     q: "没有识别准确怎么办？",
-    a: "直接切到“手动选择”选常见规格，或者修改底色和最大 KB。识别失败不会阻塞制作流程。"
+    a: "直接点“直接选”选择常见规格，或者修改底色和最大 KB。识别失败不会阻塞制作流程。"
   }
 ];
 
@@ -59,24 +59,23 @@ export default function HomePage() {
       />
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow"><span>报名照急救站</span> 限时免费 · 30 秒 · 不下载 App</p>
+          <p className="eyebrow"><span>一寸通报名照</span> 限时免费 · 无需注册</p>
           <h1>
-            要求发来。
+            报名照，
             <br />
-            <em>照片出片。</em>
+            <em>轻松做好。</em>
           </h1>
           <p className="hero-sub">
-            白底、295×413、小于100K、JPG……把报名系统那句要求原样丢进来。
-            自动识别规格，裁好、换底、压到指定大小。
+            把报名页面的要求和一张正脸照准备好，按提示操作，就能做好可下载的报名照。
           </p>
           <div className="hero-actions">
-            <Link href="#studio" className="button primary">现在做一张 <span>↘</span></Link>
-            <a href="#specs" className="text-link">不知道规格？直接选常见尺寸</a>
+            <Link href="#studio" className="button primary">开始制作 <span>→</span></Link>
+            <a href="#specs" className="text-link">没有报名要求？直接选常见规格</a>
           </div>
           <ul className="proof-row" aria-label="产品特点">
-            <li><strong>4 种</strong><span>要求输入方式</span></li>
-            <li><strong>0 上传</strong><span>人脸默认本地处理</span></li>
-            <li><strong>24h</strong><span>任务数据自动过期</span></li>
+            <li><strong>不用注册</strong><span>打开就能做</span></li>
+            <li><strong>限时免费</strong><span>生成和下载都免费</span></li>
+            <li><strong>更安心</strong><span>人像在本地处理</span></li>
           </ul>
         </div>
         <div className="hero-visual" aria-hidden="true">
@@ -92,12 +91,12 @@ export default function HomePage() {
             <div className="crop-mark bottom-right" />
           </div>
           <div className="spec-float">
-            <span className="float-index">REQ. 01</span>
-            <strong>白底 · 一寸</strong>
-            <p>295 × 413 px</p>
-            <div><span>≤ 100 KB</span><b>已校准</b></div>
+            <span className="float-index">制作示例</span>
+            <strong>白底一寸照</strong>
+            <p>自动调整尺寸和背景</p>
+            <div><span>做好后可下载</span><b>无需注册</b></div>
           </div>
-          <div className="stamp">中国报名照<br />应急处理</div>
+          <div className="stamp">简单几步<br />报名照做好</div>
         </div>
       </section>
 
@@ -105,9 +104,9 @@ export default function HomePage() {
 
       <section className="spec-section" id="specs">
         <div className="section-heading">
-          <p className="section-kicker">规格不是猜的</p>
-          <h2>先从常见规格开始</h2>
-          <p>不确定报名系统写了什么，也可以直接选。具体像素、KB 和底色仍以系统原文为准。</p>
+          <p className="section-kicker">找不到报名要求？</p>
+          <h2>直接选一个常见规格</h2>
+          <p>点击后会自动帮你选好，不用自己填写参数。具体要求仍以报名系统为准。</p>
         </div>
         <div className="catalog-grid">
           {SPEC_CATALOG.map((item, index) => (
@@ -178,7 +177,7 @@ export default function HomePage() {
       <section className="final-cta">
         <p>报名截止还有 20 分钟？</p>
         <h2>别再研究参数了。</h2>
-        <Link href="#studio" className="button inverse">30 秒做一张 <span>↘</span></Link>
+        <Link href="#studio" className="button inverse">现在免费制作 <span>→</span></Link>
       </section>
     </main>
   );
