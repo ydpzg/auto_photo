@@ -137,9 +137,38 @@ export async function markOrderPaid(id: string): Promise<OrderRecord | null> {
 export async function recordAnalyticsEvent(event: AnalyticsEventRecord) {
   const client = db();
   if (!client) return;
+  // Keep event history (including IP data) bounded to the reporting window.
+  const now = Date.now();
+  if (now - analyticsCleanupAt > 6 * 60 * 60 * 1000) {
+    analyticsCleanupAt = now;
+    const cutoff = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
+    await client.from("analytics_events").delete().lt("created_at", cutoff);
+  }
   const { error } = await client.from("analytics_events").insert(event);
   if (error) throw new Error(error.message);
 }
+
+export async function revokeAnalyticsConsent(visitorId: string) {
+  const client = db();
+  if (!client) return;
+  const [events, tasks, feedback] = await Promise.all([
+    client.from("analytics_events").delete().eq("visitor_id", visitorId),
+    client.from("tasks").update({ visitor_id: null }).eq("visitor_id", visitorId),
+    client.from("feedback").update({ visitor_id: null }).eq("visitor_id", visitorId)
+  ]);
+  const error = events.error || tasks.error || feedback.error;
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteExpiredAnalyticsEvents() {
+  const client = db();
+  if (!client) return;
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const { error } = await client.from("analytics_events").delete().lt("created_at", cutoff);
+  if (error) throw new Error(error.message);
+}
+
+let analyticsCleanupAt = 0;
 
 export async function createFeedback(input: Omit<FeedbackRecord, "id" | "created_at">) {
   const client = db();

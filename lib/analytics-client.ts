@@ -14,7 +14,8 @@ export type AnalyticsEvent =
 
 export type EventProperties = Record<string, string | number | boolean | null>;
 
-const CONSENT_KEY = "auto-photo-analytics-consent";
+// Bump this when the kinds or purpose of analytics data change so returning visitors are asked again.
+const CONSENT_KEY = "auto-photo-analytics-consent-v2";
 const VISITOR_KEY = "auto-photo-visitor-id";
 
 export function getAnalyticsConsent(): "accepted" | "rejected" | null {
@@ -24,8 +25,19 @@ export function getAnalyticsConsent(): "accepted" | "rejected" | null {
 }
 
 export function setAnalyticsConsent(value: "accepted" | "rejected") {
+  const visitorId = window.localStorage.getItem(VISITOR_KEY);
   window.localStorage.setItem(CONSENT_KEY, value);
-  if (value === "rejected") window.localStorage.removeItem(VISITOR_KEY);
+  if (value === "rejected") {
+    window.localStorage.removeItem(VISITOR_KEY);
+    if (visitorId) {
+      void fetch("/api/analytics/revoke", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({ visitorId })
+      }).catch(() => {});
+    }
+  }
 }
 
 export function getVisitorId(): string | null {

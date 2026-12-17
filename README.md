@@ -99,9 +99,9 @@ WECHAT_PAY_SERIAL_NO=
 
 ### 使用统计与反馈后台
 
-现有 Supabase 项目请在 SQL Editor 执行 `supabase/migrations/20261216_analytics_feedback.sql`。匿名事件只有用户同意统计后才记录；不采集照片、人脸、截图文本、语音全文或 IP。任务表仅存匿名访客 ID（同意统计时）及制作规格元数据。
+现有 Supabase 项目如尚未启用统计，请先在 SQL Editor 执行 `supabase/migrations/20261216_analytics_feedback.sql`。IP 与地区会写入现有事件表的 JSON 属性，无需额外改表。只有用户分别同意 IP/地区统计及可能的境外处理后，才记录 Vercel 提供的访问 IP、粗略地区、匿名访客 ID 和使用事件；拒绝后仍可使用照片功能。统计设置可随时撤回，30 天后自动清理。报表位于 `/admin/insights`。
 
-在 Vercel 环境变量设置 `ADMIN_DASHBOARD_PASSWORD` 为高强度随机密码，然后重新部署。登录地址为 `/admin/insights`，面板提供近 30 天匿名访客数、流程漏斗、每个匿名访客任务量及反馈列表。匿名访客 ID 代表浏览器，不代表真实身份。
+在 Vercel 环境变量设置 `ADMIN_DASHBOARD_PASSWORD` 为高强度随机密码，以及 `CRON_SECRET` 用于定时清理旧统计数据，然后重新部署。登录地址为 `/admin/insights`，面板提供近 30 天匿名访客数、流程漏斗、访客地区、最近访问 IP、每个匿名访客任务量及反馈列表。匿名访客 ID 代表浏览器，不代表真实身份；IP 地区只是粗略估算。
 
 ## Vercel 最快内测部署
 
