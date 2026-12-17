@@ -668,10 +668,13 @@ export default function PhotoStudio() {
                   className="portrait-drop"
                   accept="image/jpeg,image/png,image/webp"
                   title="选择一张正脸照"
-                  hint="JPG、PNG 或 WebP · ≤15MB · 照片在本地处理"
+                  hint="看示例拍一张：正面看镜头、肩膀摆平 · 照片在本地处理"
                   onSelect={selectPortrait}
                 >
-                  <div className="face-guide" aria-hidden="true"><span className="head" /><span className="shoulder" /></div>
+                  <div className="portrait-example" aria-hidden="true">
+                    <NextImage src="/images/id-photo-demo.webp" alt="" width={720} height={900} />
+                    <span>示例照片</span>
+                  </div>
                 </ImageDropzone>
               ) : (
                 <div className="consent-card" aria-labelledby="portrait-consent-title">
