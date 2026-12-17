@@ -18,8 +18,8 @@ export const metadata: Metadata = {
   keywords: ["报名照", "证件照", "一寸照片", "295×413", "照片压缩100K", "白底证件照"],
   alternates: { canonical: "/" },
   openGraph: {
-    title: "报名照急救站｜30秒按报名要求出片",
-    description: "要求发来，照片出片。尺寸、底色、KB一次处理正确。",
+    title: "一寸通报名照制作｜按提示轻松做好",
+    description: "准备报名要求和正脸照，按步骤完成裁切、换底和压缩。人像默认在浏览器本地处理。",
     url: siteUrl,
     siteName: "一寸通",
     locale: "zh_CN",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f2efdf"
+  themeColor: "#f5f7fa"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
