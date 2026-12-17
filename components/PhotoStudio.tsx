@@ -179,6 +179,7 @@ export default function PhotoStudio() {
   const [speechSupported, setSpeechSupported] = useState(true);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const photoStepRef = useRef<HTMLDivElement>(null);
   const replacePhotoInputRef = useRef<HTMLInputElement>(null);
   const manualSpecHandlerRef = useRef<(id: string) => void>(() => {});
 
@@ -246,6 +247,11 @@ export default function PhotoStudio() {
   const requirementsReady = Boolean(parsed) || manualConfirmed;
   const currentStep = result ? 3 : requirementsReady ? 2 : 1;
   const exceedsLimit = Boolean(spec.maxKb && result && result.bytes > spec.maxKb * 1024);
+
+  useEffect(() => {
+    if (!requirementsReady) return;
+    requestAnimationFrame(() => photoStepRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [requirementsReady]);
 
   function updateRequirement(value: string) {
     setRequirement(value);
@@ -589,7 +595,9 @@ export default function PhotoStudio() {
                   disabled={busy !== "" && !listening}
                   aria-label="开始语音输入"
                 >
-                  <span className="voice-icon">●</span>
+                  <span className="voice-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" strokeWidth="1.8" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-4 0h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                  </span>
                   <strong>{listening ? "正在听…" : "点一下开始说"}</strong>
                 </button>
                 <p className="voice-privacy-note">语音识别由你使用的浏览器提供，音频可能由浏览器服务商处理；识别出的文字会发送给一寸通解析。也可以改用粘贴文字。</p>
@@ -641,7 +649,7 @@ export default function PhotoStudio() {
       {requirementsReady && !result && (
         <div className="wizard-stage photo-stage">
           <div className="confirmed-requirement">
-          <div className="receipt-top"><span>{parsed ? "识别结果" : "已选规格"}</span>{parsed && <b>{Math.round(parsed.confidence * 100)}%</b>}</div>
+          <div className="receipt-top"><span>{parsed ? "识别结果" : "已选规格"}</span>{parsed && <b>请核对</b>}</div>
             <strong>{spec.label}</strong>
             <p>{requiredSummary}</p>
             {parsed?.missingFields.length ? <p className="receipt-warning">还不确定：{parsed.missingFields.join("、")}，请和报名页面核对。</p> : null}
@@ -657,20 +665,26 @@ export default function PhotoStudio() {
             </details>
           </div>
 
-          <div className="photo-step">
+          <div className="photo-step" ref={photoStepRef}>
             <div className="photo-step-heading"><span>下一步</span><h3>{sourceFile ? "检查照片位置" : "上传一张正脸照"}</h3></div>
             {!sourceFile ? (
               portraitConsent ? (
                 <ImageDropzone
                   className="portrait-drop"
                   accept="image/jpeg,image/png,image/webp"
-                  title="选择一张正脸照"
-                  hint="看示例拍一张：正面看镜头、肩膀摆平 · 照片在本地处理"
+                  title="选择一张本人正面照"
+                  hint="室内或户外都可以；请正面看镜头、保持脸部清晰。照片在本地处理。"
                   onSelect={selectPortrait}
                 >
-                  <div className="portrait-example" aria-hidden="true">
-                    <NextImage src="/images/id-photo-demo.webp" alt="" width={720} height={900} />
-                    <span>示例照片</span>
+                  <div className="portrait-examples" aria-hidden="true">
+                    <div className="portrait-example">
+                      <NextImage src="/images/id-photo-demo.webp" alt="" width={720} height={900} />
+                      <span>室内正面照</span>
+                    </div>
+                    <div className="portrait-example">
+                      <NextImage src="/images/id-photo-demo-outdoor.webp" alt="" width={720} height={900} />
+                      <span>户外正面照</span>
+                    </div>
                   </div>
                 </ImageDropzone>
               ) : (
@@ -724,7 +738,7 @@ export default function PhotoStudio() {
               disabled={busy !== ""}
               onClick={unlockAndDownload}
             >
-              {unlocked ? "再次下载" : exceedsLimit ? "仍要下载（超出限制）" : "限时免费 · 下载照片"}
+              {unlocked ? "再次下载" : exceedsLimit ? "仍要下载（超出限制）" : "下载照片"}
             </button>
             <p className="field-hint">目前限时免费，无需支付。下载前请核对尺寸、文件大小和底色。</p>
           </div>
