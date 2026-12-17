@@ -10,14 +10,17 @@ const tinyPng = {
   )
 };
 
-test("mobile homepage gives first-time users one clear start action and preparation hint", async ({ page }) => {
+test("mobile homepage immediately shows requirement input and screenshot upload", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("listitem").filter({ hasText: "确认报名要求" })).toHaveAttribute("aria-current", "step");
-  const startButton = page.locator(".hero-actions .button");
-  await expect(startButton).toHaveText(/开始制作/);
-  await expect(page.getByText("把报名页面的要求和一张正脸照准备好，按提示操作，就能做好可下载的报名照。")).toBeVisible();
-  await expect(page.getByRole("link", { name: "没有报名要求？直接选常见规格" })).toBeVisible();
+  const requirement = page.getByLabel("把报名要求粘贴在这里");
+  const screenshot = page.getByRole("button", { name: /上传报名要求截图/ });
+  await expect(requirement).toBeVisible();
+  await expect(screenshot).toBeVisible();
+  await expect(requirement).toBeInViewport();
+  await expect(screenshot).toBeInViewport();
+  await expect(page.getByRole("button", { name: "识别截图并继续" })).toBeDisabled();
 });
 
 test("homepage catalog card selects the matching spec", async ({ page }) => {
@@ -53,19 +56,28 @@ test("dropping a screenshot onto the requirement box opens screenshot recognitio
     transfer.items.add(file);
     element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
   }, "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/7WQAAAAASUVORK5CYII=");
-  await expect(page.getByRole("button", { name: /选择报名要求截图/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /选择报名要求截图/ }).getByAltText("选择报名要求截图预览")).toBeVisible();
-  await expect(page.getByRole("button", { name: "识别要求并继续" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /上传报名要求截图/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /上传报名要求截图/ }).getByAltText("上传报名要求截图预览")).toBeVisible();
+  await expect(page.getByRole("button", { name: "识别截图并继续" })).toBeVisible();
+});
+
+test("when text and screenshot are both provided, the user chooses which one to recognize", async ({ page }) => {
+  await page.route("**/api/ocr", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "OCR 暂时不可用" }) }));
+  await page.goto("/");
+  await page.getByLabel("把报名要求粘贴在这里").fill("文字要求");
+  const screenshotDropzone = page.getByRole("button", { name: /上传报名要求截图/ });
+  await screenshotDropzone.locator('input[type="file"]').setInputFiles(tinyPng);
+  await page.getByRole("button", { name: "识别上传的截图" }).click();
+  await expect(page.locator(".studio-error")).toContainText("OCR 暂时不可用");
+  await expect(page.getByLabel("把报名要求粘贴在这里")).toHaveValue("文字要求");
 });
 
 test("screenshot OCR failure offers a working paste-text fallback", async ({ page }) => {
   await page.route("**/api/ocr", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "OCR 暂时不可用" }) }));
   await page.goto("/");
-  await page.getByText("我想用其他方式").click();
-  await page.getByRole("button", { name: "上传报名截图" }).click();
-  const screenshotDropzone = page.getByRole("button", { name: /选择报名要求截图/ });
+  const screenshotDropzone = page.getByRole("button", { name: /上传报名要求截图/ });
   await screenshotDropzone.locator('input[type="file"]').setInputFiles(tinyPng);
-  await page.getByRole("button", { name: "识别要求并继续" }).click();
+  await page.getByRole("button", { name: "识别截图并继续" }).click();
   await expect(page.locator(".studio-error")).toContainText("OCR 暂时不可用");
   await page.getByRole("button", { name: "改为粘贴文字" }).click();
   await page.getByLabel("把报名要求粘贴在这里").fill("白底一寸，295×413像素");

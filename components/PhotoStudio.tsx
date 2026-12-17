@@ -18,7 +18,7 @@ import {
   type PhotoSpec
 } from "@/lib/spec";
 
-type InputTab = "text" | "voice" | "screenshot" | "manual";
+type InputTab = "text" | "voice" | "manual";
 type BusyState = "" | "parsing" | "ocr" | "generating" | "paying";
 
 interface ProcessedResult {
@@ -278,7 +278,6 @@ export default function PhotoStudio() {
     event.preventDefault();
     const file = event.dataTransfer.files[0];
     if (!file) return;
-    setTab("screenshot");
     selectScreenshot(file);
   }
 
@@ -288,7 +287,6 @@ export default function PhotoStudio() {
       ?.getAsFile();
     if (!pastedImage) return;
     event.preventDefault();
-    setTab("screenshot");
     selectScreenshot(pastedImage);
   }
 
@@ -490,9 +488,8 @@ export default function PhotoStudio() {
     <section className="studio" id="studio" aria-labelledby="studio-title">
       <div className="studio-head">
         <div>
-          <p className="section-kicker">简单三步 · 人像本地处理</p>
-          <h2 id="studio-title">跟着提示做就行</h2>
-          <p className="studio-intro">先准备好报名要求和一张正脸照。推荐先粘贴要求，再按提示上传照片。</p>
+          <p className="section-kicker">限时免费 · 无需注册</p>
+          <h1 id="studio-title">报名照，马上做好</h1>
         </div>
         <div className="privacy-chip"><span />人脸图片不上传服务器</div>
       </div>
@@ -526,6 +523,17 @@ export default function PhotoStudio() {
                   />
                   <p>也可以把报名页面截图粘贴或拖到这里</p>
                 </div>
+                <div className="requirement-image-entry">
+                  <ImageDropzone
+                    className="requirement-screenshot"
+                    accept="image/png,image/jpeg,image/webp"
+                    title="上传报名要求截图"
+                    hint="JPG、PNG、WebP · ≤5MB"
+                    preview={screenshotUrl || undefined}
+                    onSelect={selectScreenshot}
+                  />
+                  <p>也可以只上传截图，不用输入文字</p>
+                </div>
                 <details className="examples-disclosure">
                   <summary>没有要求文字？试试下面的例子</summary>
                   <div className="example-row">
@@ -536,14 +544,27 @@ export default function PhotoStudio() {
                     ))}
                   </div>
                 </details>
-                <button
-                  className="button primary full"
-                  type="button"
-                  disabled={!requirement.trim() || busy !== ""}
-                  onClick={() => parseRequirement(requirement, "text")}
-                >
-                  {busy === "parsing" ? "正在看要求…" : "识别要求并继续"}
-                </button>
+                {requirement.trim() && screenshotFile ? (
+                  <div className="input-choice-actions">
+                    <p>请选择要识别的内容</p>
+                    <button className="button primary full" type="button" disabled={busy !== ""} onClick={() => parseRequirement(requirement, "text")}>
+                      {busy === "parsing" ? "正在看要求…" : "识别粘贴的文字"}
+                    </button>
+                    <button className="button secondary full" type="button" disabled={busy !== ""} onClick={runOcr}>
+                      {busy === "ocr" ? "正在识别截图…" : "识别上传的截图"}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    className="button primary full"
+                    type="button"
+                    disabled={(!requirement.trim() && !screenshotFile) || busy !== ""}
+                    onClick={() => requirement.trim() ? parseRequirement(requirement, "text") : runOcr()}
+                  >
+                    {busy === "parsing" ? "正在看要求…" : busy === "ocr" ? "正在识别截图…" : requirement.trim() ? "识别要求并继续" : "识别截图并继续"}
+                  </button>
+                )}
+                {error && screenshotFile && <button className="button secondary full" type="button" onClick={() => { setScreenshotFile(null); setError(""); }}>改为粘贴文字</button>}
               </>
             )}
 
@@ -574,25 +595,6 @@ export default function PhotoStudio() {
               </div>
             )}
 
-            {tab === "screenshot" && (
-              <div className="screenshot-entry">
-                <h3>上传报名页面截图</h3>
-                <ImageDropzone
-                  className="compact"
-                  accept="image/png,image/jpeg,image/webp"
-                  title="选择报名要求截图"
-                  hint="只截要求文字，不要包含人脸 · JPG、PNG、WebP · ≤5MB"
-                  preview={screenshotUrl || undefined}
-                  onSelect={selectScreenshot}
-                />
-                <p className="field-hint">截图会发送给腾讯云识别文字，不会上传你的人像照片。</p>
-                <button className="button primary full" type="button" disabled={!screenshotFile || busy !== ""} onClick={runOcr}>
-                  {busy === "ocr" || busy === "parsing" ? "正在识别…" : "识别要求并继续"}
-                </button>
-                {error && <button className="button secondary full" type="button" onClick={() => { setTab("text"); setError(""); }}>改为粘贴文字</button>}
-              </div>
-            )}
-
             {tab === "manual" && (
               <div className="manual-entry">
                 <h3>选一个最接近的规格</h3>
@@ -614,9 +616,8 @@ export default function PhotoStudio() {
 
             {tab === "text" && (
               <details className="other-inputs">
-                <summary>我想用其他方式</summary>
+                <summary>语音输入或手动选规格</summary>
                 <div className="other-input-buttons">
-                  <button type="button" onClick={() => setTab("screenshot")}>上传报名截图</button>
                   <button type="button" onClick={() => setTab("voice")}>语音说要求</button>
                   <button type="button" onClick={() => setTab("manual")}>直接选规格</button>
                 </div>

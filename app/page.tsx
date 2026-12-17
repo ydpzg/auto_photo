@@ -57,49 +57,6 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([softwareJsonLd, websiteJsonLd, faqJsonLd]) }}
       />
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow"><span>一寸通报名照</span> 限时免费 · 无需注册</p>
-          <h1>
-            报名照，
-            <br />
-            <em>轻松做好。</em>
-          </h1>
-          <p className="hero-sub">
-            把报名页面的要求和一张正脸照准备好，按提示操作，就能做好可下载的报名照。
-          </p>
-          <div className="hero-actions">
-            <Link href="#studio" className="button primary">开始制作 <span>→</span></Link>
-            <a href="#specs" className="text-link">没有报名要求？直接选常见规格</a>
-          </div>
-          <ul className="proof-row" aria-label="产品特点">
-            <li><strong>不用注册</strong><span>打开就能做</span></li>
-            <li><strong>限时免费</strong><span>生成和下载都免费</span></li>
-            <li><strong>更安心</strong><span>人像在本地处理</span></li>
-          </ul>
-        </div>
-        <div className="hero-visual" aria-hidden="true">
-          <div className="photo-frame">
-            <div className="portrait-illustration">
-              <span className="portrait-head" />
-              <span className="portrait-neck" />
-              <span className="portrait-body" />
-            </div>
-            <div className="crop-mark top-left" />
-            <div className="crop-mark top-right" />
-            <div className="crop-mark bottom-left" />
-            <div className="crop-mark bottom-right" />
-          </div>
-          <div className="spec-float">
-            <span className="float-index">制作示例</span>
-            <strong>白底一寸照</strong>
-            <p>自动调整尺寸和背景</p>
-            <div><span>做好后可下载</span><b>无需注册</b></div>
-          </div>
-          <div className="stamp">简单几步<br />报名照做好</div>
-        </div>
-      </section>
-
       <PhotoStudio />
 
       <section className="spec-section" id="specs">
