@@ -677,3 +677,14 @@ body { background-color: var(--paper); }
   .final-cta h2 { font-size: 21px; }
   .final-cta .button { min-height: 42px; padding: 0 13px; font-size: 11px; }
 }
+
+/* Remove decorative landing-page flourishes; keep only the useful photo sample. */
+.studio-head { background: #263b53; }
+.studio-head::before, .studio-head::after { display: none; }
+.studio-art { width: auto; height: auto; flex: 0 0 180px; margin: 0; display: flex; justify-content: center; align-items: center; }
+.studio-art-orbit, .studio-art-spark, .studio-art-spec { display: none; }
+.studio-art-photo { position: relative; top: auto; right: auto; width: 116px; transform: none; box-shadow: 0 8px 20px rgba(8,24,43,.2); }
+@media (max-width: 600px) {
+  .studio-art { flex-basis: 74px; }
+  .studio-art-photo { width: 52px; }
+}
