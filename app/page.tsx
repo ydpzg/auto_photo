@@ -60,15 +60,14 @@ export default function HomePage() {
       <PhotoStudio />
 
       <section className="spec-section" id="specs">
-        <div className="section-heading">
-          <p className="section-kicker">找不到报名要求？</p>
-          <h2>直接选一个常见规格</h2>
-          <p>点击后会自动帮你选好，不用自己填写参数。具体要求仍以报名系统为准。</p>
+        <div className="section-heading spec-heading">
+          <p className="section-kicker">报名要求没写清楚？</p>
+          <h2>常见报名照规格</h2>
+          <p>点选一个接近的规格即可。报名页面写明了尺寸、底色或文件大小时，请按原页面要求制作。</p>
         </div>
         <div className="catalog-grid">
-          {SPEC_CATALOG.map((item, index) => (
+          {SPEC_CATALOG.map((item) => (
             <CatalogSpecButton key={item.id} id={item.id} label={`${item.label}，${item.widthPx}乘${item.heightPx}像素`}>
-              <span className="catalog-number">{String(index + 1).padStart(2, "0")}</span>
               <div>
                 <strong>{item.label}</strong>
                 <p>{item.description}</p>
@@ -117,14 +116,15 @@ export default function HomePage() {
       </section>
 
       <section className="faq-section" id="faq">
-        <div className="section-heading">
-          <p className="section-kicker">先把丑话说清楚</p>
+        <div className="section-heading faq-heading">
+          <p className="section-kicker">使用前了解</p>
           <h2>常见问题</h2>
+          <p>关于照片处理、截图识别和下载的说明。</p>
         </div>
         <div className="faq-list">
-          {faqs.map((item, index) => (
-            <details key={item.q} open={index === 0}>
-              <summary><span>{String(index + 1).padStart(2, "0")}</span>{item.q}<i>+</i></summary>
+          {faqs.map((item) => (
+            <details key={item.q} open={item.q === faqs[0].q}>
+              <summary>{item.q}<i>+</i></summary>
               <p>{item.a}</p>
             </details>
           ))}

@@ -619,3 +619,42 @@ body { background-color: var(--paper); }
   .examples-disclosure, .other-inputs { padding-top: 9px; font-size: 11px; }
   .button { min-height: 45px; }
 }
+
+/* Reference sections read like a practical guide, not a row of promo cards. */
+.spec-section { margin-bottom: 88px; }
+.spec-heading { grid-template-columns: 1fr 1.15fr; gap: 8px 56px; margin-bottom: 25px; }
+.spec-heading .section-kicker { margin-bottom: 0; color: #788391; letter-spacing: .04em; text-transform: none; }
+.spec-heading h2, .faq-heading h2 { font-size: clamp(27px, 3vw, 34px); letter-spacing: -.025em; }
+.spec-heading > p:last-child { max-width: 420px; color: #687482; font-size: 13px; line-height: 1.75; }
+.catalog-grid { grid-template-columns: 1fr 1fr; gap: 0 34px; border: 0; border-top: 1px solid #d9d5ce; border-radius: 0; overflow: visible; }
+.catalog-card { grid-template-columns: 1fr auto; gap: 12px; min-height: 88px; padding: 14px 10px; border: 0; border-bottom: 1px solid #e3dfd8; border-radius: 0; background: transparent; }
+.catalog-card:hover { background: #fffaf3; }
+.catalog-card strong { font-family: var(--sans); font-size: 16px; font-weight: 700; }
+.catalog-card p { margin-top: 4px; color: #75808c; font-size: 12px; }
+.catalog-number { display: none; }
+.catalog-size { border: 0; border-radius: 6px; padding: 6px 9px; background: #f1eee8; color: #586677; font-variant-numeric: tabular-nums; font-size: 11px; }
+.faq-section { align-items: start; gap: 58px; padding-top: 24px; border-top: 1px solid #d9d5ce; }
+.faq-heading .section-kicker { margin: 0 0 10px; color: #788391; letter-spacing: .04em; text-transform: none; }
+.faq-heading > p:last-child { margin: 12px 0 0; justify-self: start; color: #75808c; font-size: 13px; line-height: 1.7; }
+.faq-list { border-top: 1px solid #d9d5ce; }
+.faq-list details { border-bottom: 1px solid #e3dfd8; }
+.faq-list summary { grid-template-columns: 1fr 28px; gap: 12px; align-items: center; padding: 18px 4px; font-size: 14px; font-weight: 600; }
+.faq-list summary span { display: none; }
+.faq-list summary i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #687482; background: #f1eee8; font-size: 16px; transition: transform .18s; }
+.faq-list details[open] summary i { transform: rotate(45deg); }
+.faq-list p { max-width: 660px; margin: -2px 36px 18px 4px; color: #687482; font-size: 13px; line-height: 1.8; }
+
+@media (max-width: 600px) {
+  .spec-section { margin-bottom: 66px; }
+  .spec-heading { gap: 7px; margin-bottom: 18px; }
+  .spec-heading > p:last-child { justify-self: start; max-width: none; font-size: 12px; }
+  .catalog-grid { grid-template-columns: 1fr; gap: 0; }
+  .catalog-card { min-height: 76px; padding: 12px 6px; }
+  .catalog-card strong { font-size: 15px; }
+  .catalog-card p { font-size: 11px; }
+  .catalog-size { font-size: 10px; }
+  .faq-section { gap: 20px; padding-top: 20px; }
+  .faq-heading > p:last-child { margin-top: 8px; font-size: 12px; }
+  .faq-list summary { padding: 16px 2px; font-size: 13px; }
+  .faq-list p { margin: -1px 30px 16px 2px; font-size: 12px; }
+}
