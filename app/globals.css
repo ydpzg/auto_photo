@@ -442,6 +442,42 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
 .faq-list details { border-color: var(--line); }
 .final-cta { background: #eaf1fb; color: var(--ink); }
 .final-cta .button.inverse { background: var(--orange); color: white; box-shadow: 0 5px 14px rgba(40,116,232,.2); border-radius: 10px; }
+.wizard-stage { width: min(760px, 100%); margin: 0 auto; padding: 28px 34px 38px; }
+.requirement-stage .input-panel { display: grid; gap: 16px; }
+.requirement-stage .input-panel > label { font-size: 17px; }
+.requirement-drop-target { border: 1px dashed #b8c5d6; border-radius: 12px; background: #f8faff; padding: 12px; }
+.requirement-drop-target textarea { min-height: 145px; resize: vertical; border: 0; background: transparent; box-shadow: none; padding: 12px; font-size: 16px; }
+.requirement-drop-target > p { margin: 4px 12px 8px; color: var(--ink-soft); font-size: 12px; }
+.examples-disclosure, .other-inputs, .advanced-settings { border-top: 1px solid var(--line); padding-top: 13px; color: var(--ink-soft); font-size: 13px; }
+.examples-disclosure summary, .other-inputs summary, .advanced-settings summary { cursor: pointer; font-weight: 700; }
+.examples-disclosure .example-row { margin-bottom: 0; }
+.other-input-buttons { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 14px; }
+.other-input-buttons button { border: 1px solid var(--line); border-radius: 8px; background: white; padding: 10px 14px; color: var(--ink); cursor: pointer; }
+.other-input-buttons button:hover { border-color: var(--orange); color: var(--orange-dark); }
+.voice-panel, .screenshot-entry, .manual-entry { display: grid; gap: 16px; }
+.voice-privacy-note { margin: -6px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+.voice-panel h3, .screenshot-entry h3, .manual-entry h3 { margin: 0; font-size: 18px; }
+.manual-entry .field-hint { margin: -8px 0 0; }
+.confirmed-requirement { padding: 20px 24px; margin: 24px 34px 0; border: 1px solid var(--line); border-radius: 12px; background: #f8faff; }
+.confirmed-requirement > strong { display: block; margin-top: 8px; font-size: 18px; }
+.confirmed-requirement > p { margin: 6px 0 12px; color: var(--ink-soft); font-size: 14px; }
+.confirmed-requirement .receipt-warning { color: #925400; }
+.text-link-button { border: 0; padding: 4px 0; background: transparent; color: var(--orange-dark); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; cursor: pointer; }
+.confirmed-requirement .advanced-settings { margin-top: 12px; }
+.photo-stage { width: 100%; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: start; gap: 24px; }
+.photo-step { min-width: 0; }
+.photo-step-heading { margin: 2px 0 16px; }
+.photo-step-heading span { color: var(--orange-dark); font-size: 11px; font-weight: 700; }
+.photo-step-heading h3 { margin: 5px 0 0; font-size: 21px; }
+.photo-step .consent-card { min-height: 280px; border: 1px solid var(--line); border-radius: 12px; background: #f8faff; padding: 22px; }
+.consent-card a { color: var(--orange-dark); text-decoration: underline; }
+.photo-step .portrait-drop { min-height: 320px; }
+.photo-step .cropper-shell { margin-bottom: 12px; }
+.photo-step .button.primary.full { margin-top: 12px; }
+.photo-step .advanced-settings { margin-top: 14px; }
+.photo-step .toggle-row { margin-top: 12px; }
+.photo-step .replace-photo-button { margin: 0 0 8px; }
+.result-info .button.primary { border-radius: 10px; }
 
 @media (max-width: 600px) {
   .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -461,4 +497,10 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
   .tabs { padding: 12px 18px; gap: 7px; }
   .tab { padding: 8px 10px; }
   .privacy-chip { max-width: 124px; font-size: 10px; }
+  .wizard-stage { padding: 20px 16px 26px; }
+  .confirmed-requirement { margin: 18px 16px 0; padding: 17px; }
+  .photo-stage { grid-template-columns: 1fr; gap: 20px; }
+  .photo-step .portrait-drop { min-height: 280px; }
+  .requirement-drop-target textarea { font-size: 15px; }
+  .other-input-buttons { display: grid; grid-template-columns: 1fr 1fr; }
 }

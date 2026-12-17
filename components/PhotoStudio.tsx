@@ -42,13 +42,6 @@ interface SpeechRecognitionLike {
   onend: (() => void) | null;
 }
 
-const TAB_ITEMS: Array<{ id: InputTab; label: string; hint: string }> = [
-  { id: "text", label: "粘贴要求", hint: "最快最稳" },
-  { id: "voice", label: "说要求", hint: "边看边念" },
-  { id: "screenshot", label: "传截图", hint: "识别截图文字" },
-  { id: "manual", label: "直接选", hint: "不用 AI" }
-];
-
 const EXAMPLE_REQUIREMENTS = [
   { label: "一寸白底 · ≤100KB", text: "白底一寸，295×413像素，照片不超过100KB，JPG格式" },
   { label: "蓝底报名照 · ≤200KB", text: "报名照片要求：本人近照，蓝底，宽413像素，高579像素，200K以内" },
@@ -166,6 +159,7 @@ export default function PhotoStudio() {
   const [tab, setTab] = useState<InputTab>("text");
   const [requirement, setRequirement] = useState("");
   const [parsed, setParsed] = useState<ParsedRequirement | null>(null);
+  const [manualConfirmed, setManualConfirmed] = useState(false);
   const [spec, setSpec] = useState<PhotoSpec>({ ...DEFAULT_SPEC });
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [portraitConsent, setPortraitConsent] = useState(false);
@@ -248,13 +242,14 @@ export default function PhotoStudio() {
 
   const aspect = spec.widthPx / spec.heightPx;
   const requiredSummary = useMemo(() => specSummary(spec), [spec]);
-  const requirementsReady = Boolean(parsed) || tab === "manual";
+  const requirementsReady = Boolean(parsed) || manualConfirmed;
   const currentStep = result ? 3 : requirementsReady ? 2 : 1;
   const exceedsLimit = Boolean(spec.maxKb && result && result.bytes > spec.maxKb * 1024);
 
   function updateRequirement(value: string) {
     setRequirement(value);
     setParsed(null);
+    setManualConfirmed(false);
     setStatus("");
   }
 
@@ -277,6 +272,24 @@ export default function PhotoStudio() {
 
   function selectScreenshot(file: File) {
     if (validateImage(file, 5 * 1024 * 1024, "screenshot")) setScreenshotFile(file);
+  }
+
+  function handleRequirementDrop(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (!file) return;
+    setTab("screenshot");
+    selectScreenshot(file);
+  }
+
+  function handleRequirementPaste(event: React.ClipboardEvent<HTMLDivElement>) {
+    const pastedImage = Array.from(event.clipboardData.items)
+      .find((item) => item.type.startsWith("image/"))
+      ?.getAsFile();
+    if (!pastedImage) return;
+    event.preventDefault();
+    setTab("screenshot");
+    selectScreenshot(pastedImage);
   }
 
   function applySpec(next: PhotoSpec) {
@@ -311,6 +324,7 @@ export default function PhotoStudio() {
       void trackEvent("spec_parse_success", { source, confidence: Number(data.confidence ?? 0) });
       const next = data as ParsedRequirement;
       setParsed(next);
+      setManualConfirmed(false);
       applySpec(next.spec);
       setStatus(next.note || "要求已识别，请核对。");
       return next;
@@ -343,7 +357,7 @@ export default function PhotoStudio() {
     } catch (caught) {
       void trackEvent("ocr_failure", { source: "screenshot" });
       setError(caught instanceof Error ? caught.message : "截图识别失败");
-      setStatus("可以复制截图里的文字，粘贴到第一个入口。");
+      setStatus("没有读出来。你可以回到文字输入，把截图里的要求粘贴进来。");
     } finally {
       setBusy("");
     }
@@ -424,7 +438,6 @@ export default function PhotoStudio() {
         body: JSON.stringify({
           inputType: tab,
           visitorId: getVisitorId(),
-          rawText: requirement || null,
           spec,
           resultMeta: {
             bytes: output.bytes,
@@ -456,8 +469,19 @@ export default function PhotoStudio() {
   function handleManualSpec(id: string) {
     const next = SPEC_CATALOG.find((item) => item.id === id) ?? DEFAULT_SPEC;
     setParsed(null);
+    setManualConfirmed(true);
     applySpec({ ...next });
     setStatus("已选择常见规格，请以报名系统原文为准。");
+  }
+
+  function returnToRequirements() {
+    setParsed(null);
+    setManualConfirmed(false);
+    setResult(null);
+    setUnlocked(false);
+    setTab("text");
+    setError("");
+    setStatus("");
   }
 
   manualSpecHandlerRef.current = handleManualSpec;
@@ -477,263 +501,187 @@ export default function PhotoStudio() {
         {["确认报名要求", "上传并裁切", "生成并下载"].map((label, index) => {
           const number = index + 1;
           const complete = number === 1 ? requirementsReady : number === 2 ? Boolean(sourceFile && result) : false;
-          return <li key={label} className={`${complete ? "complete" : ""} ${number === currentStep ? "current" : ""}`}><span>{complete ? "✓" : number}</span>{label}</li>;
+          return <li key={label} aria-current={number === currentStep ? "step" : undefined} className={`${complete ? "complete" : ""} ${number === currentStep ? "current" : ""}`}><span>{complete ? "✓" : number}</span>{label}</li>;
         })}
       </ol>
 
-      <div className="tabs" role="group" aria-label="选择报名要求输入方式">
-        {TAB_ITEMS.map((item) => (
-          <button
-            type="button"
-            className={tab === item.id ? "tab active" : "tab"}
-            aria-pressed={tab === item.id}
-            key={item.id}
-            onClick={() => {
-              setTab(item.id);
-              setError("");
-            }}
-          >
-            <span>{item.label}</span>
-            <small>{item.hint}</small>
-          </button>
-        ))}
-      </div>
-
-      <div className="studio-body">
-        <div className="input-column">
-          {tab === "text" && (
-            <div className="input-panel">
-              <label htmlFor="requirement">报名系统怎么说，原样贴进来</label>
-              <textarea
-                id="requirement"
-                value={requirement}
-                onChange={(event) => updateRequirement(event.target.value)}
-                placeholder="例如：白底一寸，295×413像素，照片不超过100KB，JPG格式"
-                rows={6}
-              />
-              <div className="example-row">
-                {EXAMPLE_REQUIREMENTS.map((example) => (
-                  <button type="button" key={example.label} onClick={() => updateRequirement(example.text)}>
-                    {example.label}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="button primary"
-                type="button"
-                disabled={busy !== ""}
-                onClick={() => parseRequirement(requirement, "text")}
-              >
-                {busy === "parsing" ? "正在识别…" : "识别要求"}
-              </button>
-            </div>
-          )}
-
-          {tab === "voice" && (
-            <div className="input-panel voice-panel">
-              <button
-                type="button"
-                className={listening ? "voice-orb listening" : "voice-orb"}
-                onClick={startVoice}
-                disabled={busy !== "" && !listening}
-                aria-label="开始语音输入"
-              >
-                <span className="voice-icon">●</span>
-                <strong>{listening ? "正在听…" : "点一下，说要求"}</strong>
-              </button>
-              <p className="field-hint">
-                {speechSupported
-                  ? "支持 Chrome / Edge。说清楚底色、尺寸和文件大小。"
-                  : "当前浏览器不支持语音，请切到“粘贴要求”。"}
-              </p>
-              <textarea
-                value={requirement}
-                onChange={(event) => updateRequirement(event.target.value)}
-                placeholder="语音识别结果会出现在这里，也可以直接改"
-                rows={3}
-              />
-              <button
-                className="button secondary"
-                type="button"
-                disabled={!requirement || busy !== ""}
-                onClick={() => parseRequirement(requirement, "voice")}
-              >
-                用这段文字识别
-              </button>
-            </div>
-          )}
-
-          {tab === "screenshot" && (
-            <div className="input-panel">
-              <ImageDropzone
-                className="compact"
-                accept="image/png,image/jpeg,image/webp"
-                title="上传报名页面截图"
-                hint="只截要求文字，不要含人脸 · JPG、PNG、WebP · ≤5MB"
-                preview={screenshotUrl || undefined}
-                onSelect={selectScreenshot}
-              />
-              {screenshotFile && (
-                <button
-                  className="button primary"
-                  type="button"
-                  disabled={busy !== ""}
-                  onClick={runOcr}
+      {!requirementsReady && (
+        <div className="wizard-stage requirement-stage">
+          <div className="input-panel">
+            {tab === "text" && (
+              <>
+                <label htmlFor="requirement">把报名要求粘贴在这里</label>
+                <div
+                  className="requirement-drop-target"
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={handleRequirementDrop}
+                  onPaste={handleRequirementPaste}
                 >
-                  {busy === "ocr" ? "正在读截图…" : "识别截图里的要求"}
-                </button>
-              )}
-              <p className="field-hint">
-                截图识别由腾讯云 OCR 完成；未配置时可直接复制截图文字。
-              </p>
-            </div>
-          )}
-
-          {tab === "manual" && (
-            <div className="input-panel">
-              <label htmlFor="manual-spec">常见规格</label>
-              <select
-                id="manual-spec"
-                value={spec.id}
-                onChange={(event) => handleManualSpec(event.target.value)}
-              >
-                {SPEC_CATALOG.map((item) => (
-                  <option value={item.id} key={item.id}>
-                    {item.label} · {item.widthPx}×{item.heightPx}px
-                  </option>
-                ))}
-              </select>
-              <div className="spec-grid">
-                {SPEC_CATALOG.slice(0, 6).map((item) => (
-                  <button
-                    type="button"
-                    className={spec.id === item.id ? "spec-mini active" : "spec-mini"}
-                    key={item.id}
-                    onClick={() => handleManualSpec(item.id)}
-                  >
-                    <strong>{item.label}</strong>
-                    <span>{item.widthPx}×{item.heightPx}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {(parsed || tab === "manual" || status) && (
-            <div className="spec-receipt">
-              <div className="receipt-top">
-                <span>{parsed ? "已识别规格" : "已选择规格"}</span>
-                {parsed && <b>{Math.round(parsed.confidence * 100)}%</b>}
-              </div>
-              <strong>{spec.label}</strong>
-              <p>{requiredSummary}</p>
-              {parsed?.missingFields?.length ? (
-                <p className="receipt-warning">待核对：{parsed.missingFields.join("、")}</p>
-              ) : (
-                <p className="receipt-ok">尺寸、底色、大小已转成可执行参数</p>
-              )}
-              <div className="spec-editors">
-                <label>
-                  底色
-                  <select
-                    value={spec.background}
-                    onChange={(event) =>
-                      updateSpec({
-                        background: event.target.value as BackgroundColor,
-                        bgHex:
-                          event.target.value === "keep"
-                            ? spec.bgHex
-                            : BACKGROUNDS[event.target.value as Exclude<BackgroundColor, "keep">].hex
-                      })
-                    }
-                  >
-                    <option value="white">白底</option>
-                    <option value="blue">蓝底</option>
-                    <option value="red">红底</option>
-                    <option value="keep">保留原背景</option>
-                  </select>
-                </label>
-                <label>
-                  最大 KB
-                  <input
-                    type="number"
-                    min={20}
-                    max={2000}
-                    value={spec.maxKb ?? ""}
-                    onChange={(event) =>
-                      updateSpec({ maxKb: event.target.value ? Number(event.target.value) : null })
-                    }
+                  <textarea
+                    id="requirement"
+                    value={requirement}
+                    onChange={(event) => updateRequirement(event.target.value)}
+                    placeholder="长按报名要求并点“复制”，再粘贴到这里"
+                    rows={5}
                   />
-                </label>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="photo-column">
-          {!sourceFile ? (
-            portraitConsent ? (
-              <ImageDropzone
-                className="portrait-drop"
-                accept="image/jpeg,image/png,image/webp"
-                title="上传一张正脸照"
-                hint="JPG、PNG 或 WebP · ≤15MB · 照片在本地处理"
-                onSelect={selectPortrait}
-              >
-                <div className="face-guide" aria-hidden="true">
-                  <span className="head" />
-                  <span className="shoulder" />
+                  <p>也可以把报名页面截图粘贴或拖到这里</p>
                 </div>
-              </ImageDropzone>
-            ) : (
-              <div className="consent-card" aria-labelledby="portrait-consent-title">
-                <p className="section-kicker">敏感个人信息授权</p>
-                <strong id="portrait-consent-title">上传照片前，请先确认</strong>
-                <p>
-                  报名照可能包含人脸等敏感个人信息。本工具默认仅在浏览器本地完成裁切、抠图和换底，不上传人脸原图或处理结果；服务器只保存规格、任务和订单元数据。
-                </p>
-                <p className="consent-note">
-                  请确认你有权使用该照片，并已阅读
-                  <a href="/policies/privacy" target="_blank" rel="noreferrer">隐私政策</a>。
-                </p>
+                <details className="examples-disclosure">
+                  <summary>没有要求文字？试试下面的例子</summary>
+                  <div className="example-row">
+                    {EXAMPLE_REQUIREMENTS.map((example) => (
+                      <button type="button" key={example.label} onClick={() => updateRequirement(example.text)}>
+                        {example.label}
+                      </button>
+                    ))}
+                  </div>
+                </details>
                 <button
                   className="button primary full"
                   type="button"
-                  onClick={() => setPortraitConsent(true)}
+                  disabled={!requirement.trim() || busy !== ""}
+                  onClick={() => parseRequirement(requirement, "text")}
                 >
-                  我已知晓并同意，继续上传
+                  {busy === "parsing" ? "正在看要求…" : "识别要求并继续"}
+                </button>
+              </>
+            )}
+
+            {tab === "voice" && (
+              <div className="voice-panel">
+                <h3>说出报名要求</h3>
+                <button
+                  type="button"
+                  className={listening ? "voice-orb listening" : "voice-orb"}
+                  onClick={startVoice}
+                  disabled={busy !== "" && !listening}
+                  aria-label="开始语音输入"
+                >
+                  <span className="voice-icon">●</span>
+                  <strong>{listening ? "正在听…" : "点一下开始说"}</strong>
+                </button>
+                <p className="voice-privacy-note">语音识别由你使用的浏览器提供，音频可能由浏览器服务商处理；识别出的文字会发送给一寸通解析。也可以改用粘贴文字。</p>
+                <textarea
+                  aria-label="语音识别文字"
+                  value={requirement}
+                  onChange={(event) => updateRequirement(event.target.value)}
+                  placeholder="识别出的文字会显示在这里"
+                  rows={3}
+                />
+                <button className="button primary full" type="button" disabled={!requirement.trim() || busy !== ""} onClick={() => parseRequirement(requirement, "voice")}>
+                  识别要求并继续
                 </button>
               </div>
-            )
-          ) : (
-            <>
-              <PhotoCropper key={`${imageUrl}-${aspect}`} image={imageUrl} aspect={aspect} onComplete={setCropArea} />
-              <button className="replace-photo-button" type="button" onClick={() => replacePhotoInputRef.current?.click()}>照片不合适？换一张</button>
-              <input ref={replacePhotoInputRef} className="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择替换照片" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectPortrait(file); event.currentTarget.value = ""; }} />
-              <label className="toggle-row">
-                <input
-                  type="checkbox"
-                  checked={removeBg}
-                  onChange={(event) => setRemoveBg(event.target.checked)}
-                  disabled={spec.background === "keep"}
+            )}
+
+            {tab === "screenshot" && (
+              <div className="screenshot-entry">
+                <h3>上传报名页面截图</h3>
+                <ImageDropzone
+                  className="compact"
+                  accept="image/png,image/jpeg,image/webp"
+                  title="选择报名要求截图"
+                  hint="只截要求文字，不要包含人脸 · JPG、PNG、WebP · ≤5MB"
+                  preview={screenshotUrl || undefined}
+                  onSelect={selectScreenshot}
                 />
-                <span>
-                  <strong>智能换底色</strong>
-                  <small>首次加载约 10–30 秒，图片不离开浏览器</small>
-                </span>
-              </label>
-              <button
-                className="button primary full"
-                type="button"
-                onClick={generatePhoto}
-                disabled={busy !== "" || !cropArea || !requirementsReady}
-              >
-                {busy === "generating" ? "正在生成…" : "生成报名照"}
-              </button>
-            </>
-          )}
+                <p className="field-hint">截图会发送给腾讯云识别文字，不会上传你的人像照片。</p>
+                <button className="button primary full" type="button" disabled={!screenshotFile || busy !== ""} onClick={runOcr}>
+                  {busy === "ocr" || busy === "parsing" ? "正在识别…" : "识别要求并继续"}
+                </button>
+                {error && <button className="button secondary full" type="button" onClick={() => { setTab("text"); setError(""); }}>改为粘贴文字</button>}
+              </div>
+            )}
+
+            {tab === "manual" && (
+              <div className="manual-entry">
+                <h3>选一个最接近的规格</h3>
+                <p className="field-hint">报名系统有特别说明时，还是以系统要求为准。</p>
+                <div className="spec-grid">
+                  {SPEC_CATALOG.slice(0, 6).map((item) => (
+                    <button type="button" className="spec-mini" key={item.id} onClick={() => handleManualSpec(item.id)}>
+                      <strong>{item.label}</strong>
+                      <span>{item.widthPx}×{item.heightPx}px</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="field-hint" htmlFor="manual-spec">更多规格</label>
+                <select id="manual-spec" value={spec.id} onChange={(event) => handleManualSpec(event.target.value)}>
+                  {SPEC_CATALOG.map((item) => <option value={item.id} key={item.id}>{item.label} · {item.widthPx}×{item.heightPx}px</option>)}
+                </select>
+              </div>
+            )}
+
+            {tab === "text" && (
+              <details className="other-inputs">
+                <summary>我想用其他方式</summary>
+                <div className="other-input-buttons">
+                  <button type="button" onClick={() => setTab("screenshot")}>上传报名截图</button>
+                  <button type="button" onClick={() => setTab("voice")}>语音说要求</button>
+                  <button type="button" onClick={() => setTab("manual")}>直接选规格</button>
+                </div>
+              </details>
+            )}
+          </div>
         </div>
-      </div>
+      )}
+
+      {requirementsReady && !result && (
+        <div className="wizard-stage photo-stage">
+          <div className="confirmed-requirement">
+            <div className="receipt-top"><span>{parsed ? "已读懂报名要求" : "已选择常见规格"}</span>{parsed && <b>{Math.round(parsed.confidence * 100)}%</b>}</div>
+            <strong>{spec.label}</strong>
+            <p>{requiredSummary}</p>
+            {parsed?.missingFields.length ? <p className="receipt-warning">还不确定：{parsed.missingFields.join("、")}，请和报名页面核对。</p> : null}
+            <button className="text-link-button" type="button" onClick={returnToRequirements}>报名要求不对？返回修改</button>
+            <details className="advanced-settings">
+              <summary>需要调整底色或文件大小</summary>
+              <div className="spec-editors">
+                <label>底色<select value={spec.background} onChange={(event) => updateSpec({ background: event.target.value as BackgroundColor, bgHex: event.target.value === "keep" ? spec.bgHex : BACKGROUNDS[event.target.value as Exclude<BackgroundColor, "keep">].hex })}>
+                  <option value="white">白底</option><option value="blue">蓝底</option><option value="red">红底</option><option value="keep">保留原背景</option>
+                </select></label>
+                <label>最大文件大小（KB）<input type="number" min={20} max={2000} value={spec.maxKb ?? ""} onChange={(event) => updateSpec({ maxKb: event.target.value ? Number(event.target.value) : null })} /></label>
+              </div>
+            </details>
+          </div>
+
+          <div className="photo-step">
+            <div className="photo-step-heading"><span>下一步</span><h3>{sourceFile ? "检查照片位置" : "上传一张正脸照"}</h3></div>
+            {!sourceFile ? (
+              portraitConsent ? (
+                <ImageDropzone
+                  className="portrait-drop"
+                  accept="image/jpeg,image/png,image/webp"
+                  title="选择一张正脸照"
+                  hint="JPG、PNG 或 WebP · ≤15MB · 照片在本地处理"
+                  onSelect={selectPortrait}
+                >
+                  <div className="face-guide" aria-hidden="true"><span className="head" /><span className="shoulder" /></div>
+                </ImageDropzone>
+              ) : (
+                <div className="consent-card" aria-labelledby="portrait-consent-title">
+                  <strong id="portrait-consent-title">照片在你的设备上处理</strong>
+                  <p>人像不会上传服务器。请确认你有权使用这张照片，并已阅读<a href="/policies/privacy" target="_blank" rel="noreferrer">隐私政策</a>。</p>
+                  <button className="button primary full" type="button" onClick={() => setPortraitConsent(true)}>我已知晓，继续</button>
+                </div>
+              )
+            ) : (
+              <>
+                <PhotoCropper key={`${imageUrl}-${aspect}`} image={imageUrl} aspect={aspect} onComplete={setCropArea} />
+                <button className="replace-photo-button" type="button" onClick={() => replacePhotoInputRef.current?.click()}>换一张照片</button>
+                <input ref={replacePhotoInputRef} className="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择替换照片" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectPortrait(file); event.currentTarget.value = ""; }} />
+                <details className="advanced-settings">
+                  <summary>智能换底色设置</summary>
+                  <label className="toggle-row"><input type="checkbox" checked={removeBg} onChange={(event) => setRemoveBg(event.target.checked)} disabled={spec.background === "keep"} /><span><strong>智能换底色</strong><small>首次加载模型约 5–15 秒；照片在本地处理</small></span></label>
+                </details>
+                <button className="button primary full" type="button" onClick={generatePhoto} disabled={busy !== "" || !cropArea}>
+                  {busy === "generating" ? "正在做好照片…" : "生成报名照"}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {status && <div className="studio-status" role="status" aria-live="polite">{busy && <span className="progress-spinner" aria-hidden="true" />}{status}</div>}
       {error && <div className="studio-error" role="alert">{error}</div>}

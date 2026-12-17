@@ -13,6 +13,7 @@ const tinyPng = {
 test("mobile homepage gives first-time users one clear start action and preparation hint", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page.getByRole("listitem").filter({ hasText: "确认报名要求" })).toHaveAttribute("aria-current", "step");
   const startButton = page.locator(".hero-actions .button");
   await expect(startButton).toHaveText(/开始制作/);
   await expect(page.getByText("把报名页面的要求和一张正脸照准备好，按提示操作，就能做好可下载的报名照。")).toBeVisible();
@@ -23,15 +24,17 @@ test("homepage catalog card selects the matching spec", async ({ page }) => {
   await page.goto("/");
   const catalogCard = page.getByRole("button", { name: /选择一寸/ }).first();
   await catalogCard.click();
-  await expect(page.locator("#manual-spec")).toHaveValue("one-inch");
+  await expect(page.getByText("已选择常见规格", { exact: true })).toBeVisible();
   await expect(page.getByText("已选择常见规格，请以报名系统原文为准。")).toBeVisible();
   await expect(page.getByText("白底 · 295×413px · ≤100KB", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "我已知晓，继续" })).toBeVisible();
 });
 
 test("portrait dropzone supports keyboard file selection and opens cropper", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "我已知晓并同意，继续上传" }).click();
-  const dropzone = page.getByRole("button", { name: /上传一张正脸照/ });
+  await page.getByRole("button", { name: /选择一寸/ }).first().click();
+  await page.getByRole("button", { name: "我已知晓，继续" }).click();
+  const dropzone = page.getByRole("button", { name: /选择一张正脸照/ });
   await dropzone.focus();
   const chooserPromise = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
@@ -41,35 +44,49 @@ test("portrait dropzone supports keyboard file selection and opens cropper", asy
   await expect(page.getByRole("slider", { name: "缩放照片" })).toBeVisible();
 });
 
-test("dragging an image onto the screenshot dropzone previews it", async ({ page }) => {
+test("dropping a screenshot onto the requirement box opens screenshot recognition", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /截图/ }).click();
-  const dropzone = page.getByRole("button", { name: /上传报名页面截图/ });
+  const dropzone = page.locator(".requirement-drop-target");
   await dropzone.evaluate((element, fileData) => {
     const file = new File([Uint8Array.from(atob(fileData), (char) => char.charCodeAt(0))], "requirements.png", { type: "image/png" });
     const transfer = new DataTransfer();
     transfer.items.add(file);
     element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
   }, "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/7WQAAAAASUVORK5CYII=");
-  await expect(dropzone.getByAltText("上传报名页面截图预览")).toBeVisible();
-  await expect(page.getByRole("button", { name: "识别截图里的要求" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /选择报名要求截图/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /选择报名要求截图/ }).getByAltText("选择报名要求截图预览")).toBeVisible();
+  await expect(page.getByRole("button", { name: "识别要求并继续" })).toBeVisible();
+});
+
+test("screenshot OCR failure offers a working paste-text fallback", async ({ page }) => {
+  await page.route("**/api/ocr", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "OCR 暂时不可用" }) }));
+  await page.goto("/");
+  await page.getByText("我想用其他方式").click();
+  await page.getByRole("button", { name: "上传报名截图" }).click();
+  const screenshotDropzone = page.getByRole("button", { name: /选择报名要求截图/ });
+  await screenshotDropzone.locator('input[type="file"]').setInputFiles(tinyPng);
+  await page.getByRole("button", { name: "识别要求并继续" }).click();
+  await expect(page.locator(".studio-error")).toContainText("OCR 暂时不可用");
+  await page.getByRole("button", { name: "改为粘贴文字" }).click();
+  await page.getByLabel("把报名要求粘贴在这里").fill("白底一寸，295×413像素");
 });
 
 test("editing requirement text clears the previously parsed spec", async ({ page }) => {
   await page.goto("/");
-  const requirement = page.getByLabel("报名系统怎么说，原样贴进来");
+  const requirement = page.getByLabel("把报名要求粘贴在这里");
   await requirement.fill("一寸白底，295×413像素，小于100KB");
-  await page.getByRole("button", { name: "识别要求" }).click();
-  await expect(page.getByText("已识别规格")).toBeVisible();
+  await page.getByRole("button", { name: "识别要求并继续" }).click();
+  await expect(page.getByText("已读懂报名要求")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "报名要求不对？返回修改" }).click();
   await requirement.fill("改成蓝底二寸");
-  await expect(page.getByText("已识别规格")).toHaveCount(0);
+  await expect(page.getByText("已读懂报名要求")).toHaveCount(0);
 });
 
 test("photo can be generated and downloaded with background removal disabled", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /选择一寸/ }).first().click();
-  await page.getByRole("button", { name: "我已知晓并同意，继续上传" }).click();
-  await page.getByRole("button", { name: /上传一张正脸照/ }).evaluate((element, fileData) => {
+  await page.getByRole("button", { name: "我已知晓，继续" }).click();
+  await page.getByRole("button", { name: /选择一张正脸照/ }).evaluate((element, fileData) => {
     const input = element.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File([Uint8Array.from(atob(fileData), (char) => char.charCodeAt(0))], "portrait.png", { type: "image/png" });
     const transfer = new DataTransfer();
@@ -78,6 +95,7 @@ test("photo can be generated and downloaded with background removal disabled", a
     input.dispatchEvent(new Event("change", { bubbles: true }));
   }, "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/7WQAAAAASUVORK5CYII=");
   await expect(page.locator(".cropper-stage")).toBeVisible();
+  await page.getByText("智能换底色设置").click();
   await page.getByRole("checkbox", { name: /智能换底色/ }).uncheck();
   const generate = page.getByRole("button", { name: "生成报名照" });
   await expect(generate).toBeEnabled({ timeout: 10_000 });
