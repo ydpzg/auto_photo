@@ -72,6 +72,49 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
   });
 }
 
+function decontaminateMatteEdges(layer: ImageData, source: ImageData) {
+  const { width, height, data } = layer;
+  const sourcePixels = source.data;
+  const edgeColors: number[][] = [[], [], []];
+  const radius = 3;
+
+  for (let y = radius; y < height - radius; y += 1) {
+    for (let x = radius; x < width - radius; x += 1) {
+      const index = (y * width + x) * 4;
+      const alpha = data[index + 3] / 255;
+      if (alpha < 0.16 || alpha > 0.94) continue;
+
+      edgeColors[0].length = 0;
+      edgeColors[1].length = 0;
+      edgeColors[2].length = 0;
+      for (let offsetY = -radius; offsetY <= radius; offsetY += 1) {
+        for (let offsetX = -radius; offsetX <= radius; offsetX += 1) {
+          if (offsetX === 0 && offsetY === 0) continue;
+          const nearby = ((y + offsetY) * width + x + offsetX) * 4;
+          if (data[nearby + 3] > 12) continue;
+          edgeColors[0].push(sourcePixels[nearby]);
+          edgeColors[1].push(sourcePixels[nearby + 1]);
+          edgeColors[2].push(sourcePixels[nearby + 2]);
+        }
+      }
+      if (edgeColors[0].length < 3) continue;
+
+      const background: number[] = [];
+      for (const channel of edgeColors) {
+        channel.sort((a, b) => a - b);
+        background.push(channel[Math.floor(channel.length / 2)]);
+      }
+
+      const blend = Math.min(0.95, (1 - alpha) * 1.25);
+      for (let channel = 0; channel < 3; channel += 1) {
+        const original = sourcePixels[index + channel];
+        const foreground = Math.max(0, Math.min(255, (original - (1 - alpha) * background[channel]) / alpha));
+        data[index + channel] = Math.round(original + (foreground - original) * blend);
+      }
+    }
+  }
+}
+
 async function makeProcessedPhoto(
   originalUrl: string,
   file: File,
@@ -114,17 +157,41 @@ async function makeProcessedPhoto(
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  context.drawImage(
-    foreground,
-    area.x,
-    area.y,
-    area.width,
-    area.height,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
+  if (removedBackground) {
+    const layerCanvas = document.createElement("canvas");
+    layerCanvas.width = canvas.width;
+    layerCanvas.height = canvas.height;
+    const layerContext = layerCanvas.getContext("2d");
+    const sourceCanvas = document.createElement("canvas");
+    sourceCanvas.width = canvas.width;
+    sourceCanvas.height = canvas.height;
+    const sourceContext = sourceCanvas.getContext("2d");
+    if (!layerContext || !sourceContext) throw new Error("浏览器不支持 Canvas");
+    layerContext.imageSmoothingEnabled = true;
+    layerContext.imageSmoothingQuality = "high";
+    sourceContext.imageSmoothingEnabled = true;
+    sourceContext.imageSmoothingQuality = "high";
+    sourceContext.drawImage(original, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height);
+    layerContext.drawImage(foreground, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height);
+    const layerPixels = layerContext.getImageData(0, 0, canvas.width, canvas.height);
+    const sourcePixels = sourceContext.getImageData(0, 0, canvas.width, canvas.height);
+    onProgress("正在清理人像边缘…");
+    decontaminateMatteEdges(layerPixels, sourcePixels);
+    layerContext.putImageData(layerPixels, 0, 0);
+    context.drawImage(layerCanvas, 0, 0);
+  } else {
+    context.drawImage(
+      foreground,
+      area.x,
+      area.y,
+      area.width,
+      area.height,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+  }
 
   onProgress("正在压缩到目标文件大小…");
   const maxBytes = (spec.maxKb ?? 300) * 1024;
@@ -712,15 +779,6 @@ export default function PhotoStudio() {
             <p>{requiredSummary}</p>
             {parsed?.missingFields.length ? <p className="receipt-warning">还不确定：{parsed.missingFields.join("、")}，请和报名页面核对。</p> : null}
             <button className="text-link-button" type="button" onClick={returnToRequirements}>报名要求不对？返回修改</button>
-            <details className="advanced-settings">
-              <summary>需要调整底色或文件大小</summary>
-              <div className="spec-editors">
-                <label>底色<select value={spec.background} onChange={(event) => updateSpec({ background: event.target.value as BackgroundColor, bgHex: event.target.value === "keep" ? spec.bgHex : BACKGROUNDS[event.target.value as Exclude<BackgroundColor, "keep">].hex })}>
-                  <option value="white">白底</option><option value="blue">蓝底</option><option value="red">红底</option><option value="keep">保留原背景</option>
-                </select></label>
-                <label>最大文件大小（KB）<input type="number" min={20} max={2000} value={spec.maxKb ?? ""} onChange={(event) => updateSpec({ maxKb: event.target.value ? Number(event.target.value) : null })} /></label>
-              </div>
-            </details>
           </div>
 
           <div className="photo-step" ref={photoStepRef}>
@@ -775,6 +833,19 @@ export default function PhotoStudio() {
                       onComplete={setCropArea}
                     />
                     <button className="replace-photo-button" type="button" onClick={() => replacePhotoInputRef.current?.click()}>换一张照片</button>
+                    <details className="advanced-settings photo-spec-settings" open>
+                      <summary>调整尺寸、底色和文件大小</summary>
+                      <div className="spec-editors photo-spec-editors">
+                        <label className="photo-spec-size">常见规格<select value={SPEC_CATALOG.some((item) => item.id === spec.id) ? spec.id : "current"} onChange={(event) => { if (event.target.value !== "current") handleManualSpec(event.target.value); }}>
+                          {!SPEC_CATALOG.some((item) => item.id === spec.id) && <option value="current">当前要求 · {spec.widthPx}×{spec.heightPx}px</option>}
+                          {SPEC_CATALOG.map((item) => <option value={item.id} key={item.id}>{item.label} · {item.widthPx}×{item.heightPx}px</option>)}
+                        </select></label>
+                        <label>底色<select value={spec.background} onChange={(event) => updateSpec({ background: event.target.value as BackgroundColor, bgHex: event.target.value === "keep" ? spec.bgHex : BACKGROUNDS[event.target.value as Exclude<BackgroundColor, "keep">].hex })}>
+                          <option value="white">白底</option><option value="blue">蓝底</option><option value="red">红底</option><option value="keep">保留原背景</option>
+                        </select></label>
+                        <label>最大文件大小（KB）<input type="number" min={20} max={2000} value={spec.maxKb ?? ""} onChange={(event) => updateSpec({ maxKb: event.target.value ? Number(event.target.value) : null })} /></label>
+                      </div>
+                    </details>
                     <details className="advanced-settings">
                       <summary>背景颜色</summary>
                       <label className="toggle-row"><input type="checkbox" checked={removeBg} onChange={(event) => setRemoveBg(event.target.checked)} disabled={spec.background === "keep"} /><span><strong>自动更换背景</strong><small>首次更换时需加载组件，约 5–15 秒；照片在本地处理</small></span></label>

@@ -494,6 +494,9 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
 .photo-step .cropper-shell { margin-bottom: 12px; }
 .photo-step .button.primary.full { margin-top: 12px; }
 .photo-step .advanced-settings { margin-top: 14px; }
+.photo-step .photo-spec-settings { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #f8faff; }
+.photo-spec-editors { margin-top: 12px; }
+.photo-spec-size { grid-column: 1 / -1; }
 .photo-step .toggle-row { margin-top: 12px; }
 .photo-step .replace-photo-button { margin: 0 0 8px; }
 .result-info .button.primary { border-radius: 10px; }
