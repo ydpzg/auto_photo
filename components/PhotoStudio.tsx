@@ -6,7 +6,9 @@ import type { Area } from "react-easy-crop";
 import PhotoCropper from "./PhotoCropper";
 import FeedbackForm from "./FeedbackForm";
 import ImageDropzone from "./ImageDropzone";
+import PhotoEdgeEditor from "./PhotoEdgeEditor";
 import { getVisitorId, trackEvent } from "@/lib/analytics-client";
+import { decontaminateMatteEdges } from "@/lib/photo-matting";
 import {
   BACKGROUNDS,
   DEFAULT_SPEC,
@@ -34,6 +36,8 @@ interface ProcessedResult {
   height: number;
   quality: number;
   removedBackground: boolean;
+  cutoutBlob: Blob | null;
+  editedMaskBlob: Blob | null;
 }
 
 interface SpeechRecognitionLike {
@@ -72,49 +76,6 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
   });
 }
 
-function decontaminateMatteEdges(layer: ImageData, source: ImageData) {
-  const { width, height, data } = layer;
-  const sourcePixels = source.data;
-  const edgeColors: number[][] = [[], [], []];
-  const radius = 3;
-
-  for (let y = radius; y < height - radius; y += 1) {
-    for (let x = radius; x < width - radius; x += 1) {
-      const index = (y * width + x) * 4;
-      const alpha = data[index + 3] / 255;
-      if (alpha < 0.16 || alpha > 0.94) continue;
-
-      edgeColors[0].length = 0;
-      edgeColors[1].length = 0;
-      edgeColors[2].length = 0;
-      for (let offsetY = -radius; offsetY <= radius; offsetY += 1) {
-        for (let offsetX = -radius; offsetX <= radius; offsetX += 1) {
-          if (offsetX === 0 && offsetY === 0) continue;
-          const nearby = ((y + offsetY) * width + x + offsetX) * 4;
-          if (data[nearby + 3] > 12) continue;
-          edgeColors[0].push(sourcePixels[nearby]);
-          edgeColors[1].push(sourcePixels[nearby + 1]);
-          edgeColors[2].push(sourcePixels[nearby + 2]);
-        }
-      }
-      if (edgeColors[0].length < 3) continue;
-
-      const background: number[] = [];
-      for (const channel of edgeColors) {
-        channel.sort((a, b) => a - b);
-        background.push(channel[Math.floor(channel.length / 2)]);
-      }
-
-      const blend = Math.min(0.95, (1 - alpha) * 1.25);
-      for (let channel = 0; channel < 3; channel += 1) {
-        const original = sourcePixels[index + channel];
-        const foreground = Math.max(0, Math.min(255, (original - (1 - alpha) * background[channel]) / alpha));
-        data[index + channel] = Math.round(original + (foreground - original) * blend);
-      }
-    }
-  }
-}
-
 async function makeProcessedPhoto(
   originalUrl: string,
   file: File,
@@ -127,12 +88,13 @@ async function makeProcessedPhoto(
   const original = await loadImage(originalUrl);
   let foregroundUrl = originalUrl;
   let removedBackground = false;
+  let cutoutBlob: Blob | null = null;
 
   if (removeBg && spec.background !== "keep") {
     try {
       onProgress("首次更换背景时需要加载组件，约 5–15 秒…");
       const segmenter = await getImageSegmenter();
-      const cutoutBlob = await makeLocalCutout(original, segmenter, onProgress);
+      cutoutBlob = await makeLocalCutout(original, segmenter, onProgress);
       foregroundUrl = URL.createObjectURL(cutoutBlob);
       removedBackground = true;
     } catch {
@@ -213,7 +175,9 @@ async function makeProcessedPhoto(
     width: canvas.width,
     height: canvas.height,
     quality,
-    removedBackground
+    removedBackground,
+    cutoutBlob,
+    editedMaskBlob: null
   };
 }
 
@@ -242,6 +206,7 @@ export default function PhotoStudio() {
   const [screenshotUrl, setScreenshotUrl] = useState("");
   const [removeBg, setRemoveBg] = useState(true);
   const [result, setResult] = useState<ProcessedResult | null>(null);
+  const [editingEdges, setEditingEdges] = useState(false);
   const [busy, setBusy] = useState<BusyState>("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -251,6 +216,7 @@ export default function PhotoStudio() {
   const [speechSupported, setSpeechSupported] = useState(true);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const skipResultFocusRef = useRef(false);
   const photoStepRef = useRef<HTMLDivElement>(null);
   const replacePhotoInputRef = useRef<HTMLInputElement>(null);
   const manualSpecHandlerRef = useRef<(id: string) => void>(() => {});
@@ -285,9 +251,18 @@ export default function PhotoStudio() {
 
   useEffect(() => {
     if (!result) return;
+    if (skipResultFocusRef.current) {
+      skipResultFocusRef.current = false;
+      return;
+    }
     resultHeadingRef.current?.focus({ preventScroll: true });
     document.querySelector(".result-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [result]);
+
+  useEffect(() => {
+    if (!editingEdges) return;
+    requestAnimationFrame(() => document.querySelector(".edge-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [editingEdges]);
 
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
 
@@ -538,6 +513,7 @@ export default function PhotoStudio() {
     void trackEvent("photo_generate_start", { source: tab });
     setError("");
     setUnlocked(false);
+    setEditingEdges(false);
     setTaskId("");
     if (result) URL.revokeObjectURL(result.url);
     setResult(null);
@@ -587,6 +563,27 @@ export default function PhotoStudio() {
     downloadBlob(result.blob, `报名照_${spec.widthPx}x${spec.heightPx}.jpg`);
   }
 
+  function applyEdgeCorrection(update: {
+    blob: Blob;
+    quality: number;
+    editedMaskBlob: Blob;
+    background: Exclude<BackgroundColor, "keep">;
+  }) {
+    if (!result) return;
+    skipResultFocusRef.current = true;
+    setSpec((current) => ({ ...current, background: update.background, bgHex: BACKGROUNDS[update.background].hex }));
+    setResult({
+      ...result,
+      blob: update.blob,
+      url: URL.createObjectURL(update.blob),
+      bytes: update.blob.size,
+      quality: update.quality,
+      editedMaskBlob: update.editedMaskBlob
+    });
+    setEditingEdges(false);
+    setStatus("边缘修正已应用，可以继续检查或下载。");
+  }
+
   function handleManualSpec(id: string) {
     const next = SPEC_CATALOG.find((item) => item.id === id) ?? DEFAULT_SPEC;
     setParsed(null);
@@ -599,6 +596,7 @@ export default function PhotoStudio() {
     setParsed(null);
     setManualConfirmed(false);
     setResult(null);
+    setEditingEdges(false);
     setUnlocked(false);
     setTab("text");
     setError("");
@@ -881,6 +879,11 @@ export default function PhotoStudio() {
             {exceedsLimit && (
               <p className="receipt-warning">图片为 {(result.bytes / 1024).toFixed(1)}KB，超过目标 {spec.maxKb}KB。可尝试重新裁切或换张背景更简单的照片；继续下载可能无法通过报名系统校验。</p>
             )}
+            {result.removedBackground && result.cutoutBlob && (
+              <button className="button secondary full edge-editor-open" type="button" onClick={() => setEditingEdges(true)}>
+                头发边缘不自然？手动修一下
+              </button>
+            )}
             <button
               className="button primary full"
               type="button"
@@ -900,6 +903,20 @@ export default function PhotoStudio() {
             <p className="field-hint">目前限时免费，无需支付。下载前请核对尺寸、文件大小和底色。</p>
           </div>
         </div>
+      )}
+      {editingEdges && result?.cutoutBlob && cropArea && imageUrl && (
+        <PhotoEdgeEditor
+          sourceUrl={imageUrl}
+          cutoutBlob={result.cutoutBlob}
+          editedMaskBlob={result.editedMaskBlob}
+          crop={cropArea}
+          width={result.width}
+          height={result.height}
+          background={spec.background === "keep" ? "white" : spec.background}
+          maxKb={spec.maxKb}
+          onApply={applyEdgeCorrection}
+          onCancel={() => setEditingEdges(false)}
+        />
       )}
       <FeedbackForm taskId={taskId || null} />
     </section>

@@ -502,6 +502,34 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
 .result-info .button.primary { border-radius: 10px; }
 .result-actions { display: grid; gap: 8px; margin-top: 10px; }
 .result-actions .text-link-button { justify-self: center; }
+.edge-editor-open { margin-top: 8px; }
+.edge-editor { margin: 24px 34px; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: #f8faff; }
+.edge-editor-heading, .edge-preview-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.edge-editor-heading h3 { margin: 5px 0 0; font-size: 19px; }
+.edge-editor-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 18px 0 12px; }
+.edge-brush-modes { display: flex; gap: 5px; padding: 4px; border-radius: 9px; background: #eaf0f5; }
+.edge-brush-modes button, .edge-undo, .edge-backgrounds button { border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--ink-soft); padding: 8px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+.edge-brush-modes button.active { border-color: #d5dfe8; background: white; color: var(--ink); box-shadow: 0 1px 2px #1b2f4d12; }
+.edge-brush-size { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 11px; }
+.edge-brush-size input { width: 92px; accent-color: var(--orange); }
+.edge-brush-size span { min-width: 32px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.edge-undo { border-color: var(--line); background: white; }
+.edge-undo:disabled { opacity: .45; cursor: default; }
+.edge-backgrounds { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; color: var(--ink-soft); font-size: 11px; }
+.edge-backgrounds > span { margin-right: 3px; }
+.edge-backgrounds button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-color: transparent; }
+.edge-backgrounds button.selected { border-color: var(--orange); background: white; color: var(--ink); }
+.edge-backgrounds i { width: 15px; height: 15px; border: 1px solid #cbd3dc; border-radius: 50%; }
+.edge-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.edge-preview-card { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.edge-preview-label { align-items: baseline; margin-bottom: 10px; }
+.edge-preview-label strong { color: var(--ink); font-size: 12px; }
+.edge-preview-label span { color: var(--ink-soft); font-size: 10px; }
+.edge-preview-card canvas { display: block; width: min(100%, 250px); height: auto; margin: 0 auto; border: 1px solid #e4e8ed; }
+.edge-preview-card .edge-paint-canvas { cursor: crosshair; touch-action: none; }
+.edge-editor-hint { margin: 10px 0 14px; color: var(--ink-soft); font-size: 11px; line-height: 1.55; }
+.edge-editor-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.edge-editor-actions .button { min-width: 110px; }
 
 @media (max-width: 600px) {
   .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -525,6 +553,12 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
   .confirmed-requirement { margin: 18px 16px 0; padding: 17px; }
   .photo-stage { grid-template-columns: 1fr; gap: 20px; }
   .photo-step .portrait-drop { min-height: 280px; }
+  .edge-editor { margin: 18px 16px; padding: 15px; }
+  .edge-editor-heading { align-items: flex-start; }
+  .edge-editor-heading h3 { max-width: 270px; font-size: 16px; line-height: 1.4; }
+  .edge-comparison { grid-template-columns: 1fr; }
+  .edge-preview-card canvas { width: min(100%, 230px); }
+  .edge-editor-actions .button { flex: 1; min-width: 0; }
   .requirement-drop-target textarea { font-size: 15px; min-height: 78px; }
   .upload-box.requirement-screenshot { width: 100%; flex-basis: auto; }
   .requirement-image-entry { align-items: flex-start; flex-direction: column; gap: 6px; }
