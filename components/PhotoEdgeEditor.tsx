@@ -46,6 +46,16 @@ function canvasToPng(canvas: HTMLCanvasElement) {
   });
 }
 
+function setSoftBrush(context: CanvasRenderingContext2D, mode: BrushMode, diameter: number) {
+  context.globalCompositeOperation = mode === "erase" ? "destination-out" : "source-over";
+  context.filter = `blur(${Math.max(0.5, diameter * 0.075)}px)`;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.lineWidth = diameter * 0.55;
+  context.strokeStyle = "rgba(255,255,255,0.98)";
+  context.fillStyle = "rgba(255,255,255,0.98)";
+}
+
 export default function PhotoEdgeEditor({
   sourceUrl,
   cutoutBlob,
@@ -207,15 +217,9 @@ export default function PhotoEdgeEditor({
     const point = pointOnCanvas(event);
     previousPointRef.current = point;
     context.save();
-    context.globalCompositeOperation = mode === "erase" ? "destination-out" : "source-over";
-    context.filter = "blur(1px)";
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    context.lineWidth = brushSize;
-    context.strokeStyle = "rgba(255,255,255,0.98)";
-    context.fillStyle = "rgba(255,255,255,0.98)";
+    setSoftBrush(context, mode, brushSize);
     context.beginPath();
-    context.arc(point.x, point.y, brushSize / 2, 0, Math.PI * 2);
+    context.arc(point.x, point.y, (brushSize * 0.55) / 2, 0, Math.PI * 2);
     context.fill();
     context.restore();
     renderPreviewRef.current();
@@ -228,12 +232,7 @@ export default function PhotoEdgeEditor({
     if (!context) return;
     const point = pointOnCanvas(event);
     context.save();
-    context.globalCompositeOperation = mode === "erase" ? "destination-out" : "source-over";
-    context.filter = "blur(1px)";
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    context.lineWidth = brushSize;
-    context.strokeStyle = "rgba(255,255,255,0.98)";
+    setSoftBrush(context, mode, brushSize);
     context.beginPath();
     context.moveTo(previousPointRef.current.x, previousPointRef.current.y);
     context.lineTo(point.x, point.y);
@@ -337,7 +336,7 @@ export default function PhotoEdgeEditor({
           </div>
         </div>
       </div>
-      <p className="edge-editor-hint" id="edge-editor-instructions">擦除会去掉涂到的部分，恢复会补回原照片。圆圈就是画笔范围；可切换底色检查发丝边缘。</p>
+      <p className="edge-editor-hint" id="edge-editor-instructions">擦除会去掉涂到的部分，恢复会补回原照片；笔刷边缘自动柔化。圆圈显示影响范围，可切换底色检查发丝边缘。</p>
       <div className="edge-editor-actions">
         <button className="button secondary" type="button" onClick={onCancel}>取消</button>
         <button className="button primary" type="button" disabled={!ready || saving} onClick={applyEdits}>{saving ? "正在保存…" : "应用修边"}</button>
