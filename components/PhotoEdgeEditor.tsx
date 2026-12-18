@@ -62,13 +62,16 @@ export default function PhotoEdgeEditor({
   const maskCanvasRef = useRef<HTMLCanvasElement>(null);
   const layerCanvasRef = useRef<HTMLCanvasElement>(null);
   const outputCanvasRef = useRef<HTMLCanvasElement>(null);
+  const paintCanvasWrapRef = useRef<HTMLDivElement>(null);
+  const brushCursorRef = useRef<HTMLDivElement>(null);
   const sourcePixelsRef = useRef<ImageData | null>(null);
   const renderPreviewRef = useRef<() => void>(() => {});
   const historyRef = useRef<ImageData[]>([]);
   const drawingRef = useRef(false);
   const previousPointRef = useRef<{ x: number; y: number } | null>(null);
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
   const [mode, setMode] = useState<BrushMode>("erase");
-  const [brushSize, setBrushSize] = useState(14);
+  const [brushSize, setBrushSize] = useState(22);
   const [undoCount, setUndoCount] = useState(0);
   const [background, setBackground] = useState(initialBackground);
   const [ready, setReady] = useState(false);
@@ -151,6 +154,16 @@ export default function PhotoEdgeEditor({
     renderPreviewRef.current();
   }, [background]);
 
+  useEffect(() => {
+    const canvas = outputCanvasRef.current;
+    const wrap = paintCanvasWrapRef.current;
+    const cursor = brushCursorRef.current;
+    if (!canvas || !wrap || !cursor || !lastPointerRef.current) return;
+    const diameter = brushSize * canvas.getBoundingClientRect().width / canvas.width;
+    cursor.style.width = `${diameter}px`;
+    cursor.style.height = `${diameter}px`;
+  }, [brushSize]);
+
   function pointOnCanvas(event: React.PointerEvent<HTMLCanvasElement>) {
     const canvas = event.currentTarget;
     const rect = canvas.getBoundingClientRect();
@@ -160,8 +173,29 @@ export default function PhotoEdgeEditor({
     };
   }
 
+  function updateBrushCursor(event: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = event.currentTarget;
+    const wrap = paintCanvasWrapRef.current;
+    const cursor = brushCursorRef.current;
+    if (!wrap || !cursor) return;
+    const rect = canvas.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    lastPointerRef.current = { x: event.clientX, y: event.clientY };
+    const diameter = brushSize * rect.width / canvas.width;
+    cursor.style.width = `${diameter}px`;
+    cursor.style.height = `${diameter}px`;
+    cursor.style.left = `${event.clientX - wrapRect.left}px`;
+    cursor.style.top = `${event.clientY - wrapRect.top}px`;
+    cursor.style.display = "block";
+  }
+
+  function hideBrushCursor() {
+    if (!drawingRef.current && brushCursorRef.current) brushCursorRef.current.style.display = "none";
+  }
+
   function startStroke(event: React.PointerEvent<HTMLCanvasElement>) {
     if (!ready) return;
+    updateBrushCursor(event);
     const maskCanvas = maskCanvasRef.current;
     const context = maskCanvas?.getContext("2d");
     if (!maskCanvas || !context) return;
@@ -188,6 +222,7 @@ export default function PhotoEdgeEditor({
   }
 
   function continueStroke(event: React.PointerEvent<HTMLCanvasElement>) {
+    updateBrushCursor(event);
     if (!drawingRef.current || !previousPointRef.current) return;
     const context = maskCanvasRef.current?.getContext("2d");
     if (!context) return;
@@ -248,7 +283,8 @@ export default function PhotoEdgeEditor({
   }
 
   return (
-    <section className="edge-editor" aria-labelledby="edge-editor-title">
+    <div className="edge-editor-overlay">
+    <section className="edge-editor" role="dialog" aria-modal="true" aria-labelledby="edge-editor-title" aria-describedby="edge-editor-instructions">
       <div className="edge-editor-heading">
         <div>
           <p className="section-kicker">本机修边 · 不上传照片</p>
@@ -284,19 +320,24 @@ export default function PhotoEdgeEditor({
         </div>
         <div className="edge-preview-card">
           <div className="edge-preview-label"><strong>效果预览</strong><span>在这张图上涂抹修边</span></div>
+          <div className="edge-canvas-wrap" ref={paintCanvasWrapRef}>
           <canvas
             ref={outputCanvasRef}
             className="edge-paint-canvas"
             aria-label="修边画布"
+            onPointerEnter={updateBrushCursor}
             onPointerDown={startStroke}
             onPointerMove={continueStroke}
             onPointerUp={endStroke}
             onPointerCancel={endStroke}
             onLostPointerCapture={endStroke}
+            onPointerLeave={hideBrushCursor}
           />
+            <div className={`edge-brush-cursor ${mode}`} ref={brushCursorRef} aria-hidden="true" />
+          </div>
         </div>
       </div>
-      <p className="edge-editor-hint">擦除会去掉涂到的部分，恢复会补回原照片。可切换底色检查发丝边缘。</p>
+      <p className="edge-editor-hint" id="edge-editor-instructions">擦除会去掉涂到的部分，恢复会补回原照片。圆圈就是画笔范围；可切换底色检查发丝边缘。</p>
       <div className="edge-editor-actions">
         <button className="button secondary" type="button" onClick={onCancel}>取消</button>
         <button className="button primary" type="button" disabled={!ready || saving} onClick={applyEdits}>{saving ? "正在保存…" : "应用修边"}</button>
@@ -304,5 +345,6 @@ export default function PhotoEdgeEditor({
       <canvas ref={maskCanvasRef} className="file-input-hidden" aria-hidden="true" />
       <canvas ref={layerCanvasRef} className="file-input-hidden" aria-hidden="true" />
     </section>
+    </div>
   );
 }
