@@ -504,8 +504,9 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
 .result-actions .text-link-button { justify-self: center; }
 .edge-editor-open { margin-top: 10px; }
 .result-info > .button { margin-top: 10px; padding: 0 18px; }
-.result-actions { gap: 10px; }
-.result-actions .button { padding: 0 18px; }
+.result-actions { display: flex; gap: 10px; margin-top: 14px; }
+.result-actions .button { flex: 1 1 0; width: auto; min-width: 0; min-height: 48px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+.result-requirement-link { display: block; margin: 10px auto 0; }
 .edge-editor-overlay { position: fixed; z-index: 100; inset: 0; overflow: auto; padding: 20px; background: rgba(24,39,55,.72); }
 .edge-editor { width: min(1380px, 100%); min-height: 100%; margin: 0 auto; padding: clamp(20px, 3vw, 36px); border: 1px solid var(--line); border-radius: 16px; background: #f8faff; box-shadow: 0 24px 80px rgba(0,0,0,.24); }
 .edge-editor-heading, .edge-preview-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -514,9 +515,9 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
 .edge-brush-modes { display: flex; gap: 5px; padding: 4px; border-radius: 9px; background: #eaf0f5; }
 .edge-brush-modes button, .edge-undo, .edge-backgrounds button { border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--ink-soft); padding: 8px 11px; font: inherit; font-size: 12px; cursor: pointer; }
 .edge-brush-modes button.active { border-color: #d5dfe8; background: white; color: var(--ink); box-shadow: 0 1px 2px #1b2f4d12; }
-.edge-brush-size { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 11px; }
-.edge-brush-size input { width: 92px; accent-color: var(--orange); }
-.edge-brush-size span { min-width: 32px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.edge-brush-size, .edge-softness { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 11px; }
+.edge-brush-size input, .edge-softness input { width: 92px; accent-color: var(--orange); }
+.edge-brush-size span, .edge-softness span { min-width: 36px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .edge-undo { border-color: var(--line); background: white; }
 .edge-undo:disabled { opacity: .45; cursor: default; }
 .edge-backgrounds { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; color: var(--ink-soft); font-size: 11px; }
@@ -569,8 +570,8 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
   .edge-preview-card { padding: 8px; }
   .edge-preview-card > canvas, .edge-canvas-wrap { width: 100%; }
   .edge-preview-label { align-items: flex-start; flex-direction: column; gap: 3px; }
-  .edge-brush-size { flex: 1 1 100%; }
-  .edge-brush-size input { flex: 1; }
+  .edge-brush-size, .edge-softness { flex: 1 1 100%; }
+  .edge-brush-size input, .edge-softness input { flex: 1; }
   .edge-editor-actions .button { flex: 1; min-width: 0; padding: 0 12px; }
   .requirement-drop-target textarea { font-size: 15px; min-height: 78px; }
   .upload-box.requirement-screenshot { width: 100%; flex-basis: auto; }

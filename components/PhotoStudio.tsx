@@ -36,6 +36,7 @@ interface ProcessedResult {
   height: number;
   quality: number;
   removedBackground: boolean;
+  edgeBlur: number;
   cutoutBlob: Blob | null;
   editedMaskBlob: Blob | null;
 }
@@ -176,6 +177,7 @@ async function makeProcessedPhoto(
     height: canvas.height,
     quality,
     removedBackground,
+    edgeBlur: 1.2,
     cutoutBlob,
     editedMaskBlob: null
   };
@@ -568,6 +570,7 @@ export default function PhotoStudio() {
     quality: number;
     editedMaskBlob: Blob;
     background: Exclude<BackgroundColor, "keep">;
+    edgeBlur: number;
   }) {
     if (!result) return;
     skipResultFocusRef.current = true;
@@ -578,7 +581,8 @@ export default function PhotoStudio() {
       url: URL.createObjectURL(update.blob),
       bytes: update.blob.size,
       quality: update.quality,
-      editedMaskBlob: update.editedMaskBlob
+      editedMaskBlob: update.editedMaskBlob,
+      edgeBlur: update.edgeBlur
     });
     setEditingEdges(false);
     setStatus("边缘修正已应用，可以继续检查或下载。");
@@ -879,27 +883,22 @@ export default function PhotoStudio() {
             {exceedsLimit && (
               <p className="receipt-warning">图片为 {(result.bytes / 1024).toFixed(1)}KB，超过目标 {spec.maxKb}KB。可尝试重新裁切或换张背景更简单的照片；继续下载可能无法通过报名系统校验。</p>
             )}
-            {result.removedBackground && result.cutoutBlob && (
-              <button className="button secondary full edge-editor-open" type="button" onClick={() => setEditingEdges(true)}>
-                头发边缘不自然？手动修一下
-              </button>
-            )}
-            <button
-              className="button primary full"
-              type="button"
-              disabled={busy !== ""}
-              onClick={unlockAndDownload}
-            >
-              {unlocked ? "再次下载" : exceedsLimit ? "仍要下载（超出限制）" : "下载照片"}
-            </button>
             <div className="result-actions">
+              <button className="button primary" type="button" disabled={busy !== ""} onClick={unlockAndDownload}>
+                {unlocked ? "再次下载" : exceedsLimit ? "超限仍下载" : "下载图片（限时免费）"}
+              </button>
+              {result.removedBackground && result.cutoutBlob && (
+                <button className="button secondary" type="button" onClick={() => setEditingEdges(true)} aria-label="头发边缘不自然？手动修一下">
+                  手动修边
+                </button>
+              )}
               <button className="button secondary full" type="button" onClick={() => replacePhotoInputRef.current?.click()}>
                 重新上传照片
               </button>
-              <button className="text-link-button" type="button" onClick={returnToRequirements}>
-                报名要求不对？返回修改
-              </button>
             </div>
+            <button className="text-link-button result-requirement-link" type="button" onClick={returnToRequirements}>
+              报名要求不对？返回修改
+            </button>
             <p className="field-hint">目前限时免费，无需支付。下载前请核对尺寸、文件大小和底色。</p>
           </div>
         </div>
@@ -913,6 +912,7 @@ export default function PhotoStudio() {
           width={result.width}
           height={result.height}
           background={spec.background === "keep" ? "white" : spec.background}
+          edgeBlur={result.edgeBlur}
           maxKb={spec.maxKb}
           onApply={applyEdgeCorrection}
           onCancel={() => setEditingEdges(false)}

@@ -15,12 +15,14 @@ interface Props {
   width: number;
   height: number;
   background: Exclude<BackgroundColor, "keep">;
+  edgeBlur: number;
   maxKb: number | null;
   onApply: (result: {
     blob: Blob;
     quality: number;
     editedMaskBlob: Blob;
     background: Exclude<BackgroundColor, "keep">;
+    edgeBlur: number;
   }) => void;
   onCancel: () => void;
 }
@@ -64,18 +66,22 @@ export default function PhotoEdgeEditor({
   width,
   height,
   background: initialBackground,
+  edgeBlur: initialEdgeBlur,
   maxKb,
   onApply,
   onCancel
 }: Props) {
   const sourceCanvasRef = useRef<HTMLCanvasElement>(null);
   const maskCanvasRef = useRef<HTMLCanvasElement>(null);
+  const softenedMaskCanvasRef = useRef<HTMLCanvasElement>(null);
   const layerCanvasRef = useRef<HTMLCanvasElement>(null);
   const outputCanvasRef = useRef<HTMLCanvasElement>(null);
   const paintCanvasWrapRef = useRef<HTMLDivElement>(null);
   const brushCursorRef = useRef<HTMLDivElement>(null);
   const sourcePixelsRef = useRef<ImageData | null>(null);
   const renderPreviewRef = useRef<() => void>(() => {});
+  const backgroundRef = useRef(initialBackground);
+  const edgeBlurRef = useRef(initialEdgeBlur);
   const historyRef = useRef<ImageData[]>([]);
   const drawingRef = useRef(false);
   const previousPointRef = useRef<{ x: number; y: number } | null>(null);
@@ -84,6 +90,7 @@ export default function PhotoEdgeEditor({
   const [brushSize, setBrushSize] = useState(22);
   const [undoCount, setUndoCount] = useState(0);
   const [background, setBackground] = useState(initialBackground);
+  const [edgeBlur, setEdgeBlur] = useState(initialEdgeBlur);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -98,11 +105,12 @@ export default function PhotoEdgeEditor({
         if (cancelled) return;
         const sourceCanvas = sourceCanvasRef.current;
         const maskCanvas = maskCanvasRef.current;
+        const softenedMaskCanvas = softenedMaskCanvasRef.current;
         const layerCanvas = layerCanvasRef.current;
         const outputCanvas = outputCanvasRef.current;
-        if (!sourceCanvas || !maskCanvas || !layerCanvas || !outputCanvas) return;
+        if (!sourceCanvas || !maskCanvas || !softenedMaskCanvas || !layerCanvas || !outputCanvas) return;
 
-        for (const canvas of [sourceCanvas, maskCanvas, layerCanvas, outputCanvas]) {
+        for (const canvas of [sourceCanvas, maskCanvas, softenedMaskCanvas, layerCanvas, outputCanvas]) {
           canvas.width = width;
           canvas.height = height;
         }
@@ -126,23 +134,30 @@ export default function PhotoEdgeEditor({
           const output = outputCanvasRef.current;
           const source = sourceCanvasRef.current;
           const mask = maskCanvasRef.current;
+          const softenedMask = softenedMaskCanvasRef.current;
           const originalPixels = sourcePixelsRef.current;
           const layerContext = layer?.getContext("2d");
+          const softenedMaskContext = softenedMask?.getContext("2d");
           const outputContext = output?.getContext("2d");
-          if (!layer || !output || !source || !mask || !layerContext || !outputContext || !originalPixels) return;
+          if (!layer || !output || !source || !mask || !softenedMask || !layerContext || !softenedMaskContext || !outputContext || !originalPixels) return;
+
+          softenedMaskContext.clearRect(0, 0, width, height);
+          softenedMaskContext.filter = edgeBlurRef.current > 0 ? `blur(${edgeBlurRef.current}px)` : "none";
+          softenedMaskContext.drawImage(mask, 0, 0);
+          softenedMaskContext.filter = "none";
 
           layerContext.clearRect(0, 0, width, height);
           layerContext.globalCompositeOperation = "source-over";
           layerContext.drawImage(source, 0, 0);
           layerContext.globalCompositeOperation = "destination-in";
-          layerContext.drawImage(mask, 0, 0);
+          layerContext.drawImage(softenedMask, 0, 0);
           layerContext.globalCompositeOperation = "source-over";
           const layerPixels = layerContext.getImageData(0, 0, width, height);
           decontaminateMatteEdges(layerPixels, originalPixels);
           layerContext.putImageData(layerPixels, 0, 0);
 
           outputContext.clearRect(0, 0, width, height);
-          outputContext.fillStyle = BACKGROUNDS[background].hex;
+          outputContext.fillStyle = BACKGROUNDS[backgroundRef.current].hex;
           outputContext.fillRect(0, 0, width, height);
           outputContext.drawImage(layer, 0, 0);
         };
@@ -161,8 +176,14 @@ export default function PhotoEdgeEditor({
   }, [sourceUrl, cutoutBlob, editedMaskBlob, crop, width, height]);
 
   useEffect(() => {
+    backgroundRef.current = background;
     renderPreviewRef.current();
   }, [background]);
+
+  useEffect(() => {
+    edgeBlurRef.current = edgeBlur;
+    renderPreviewRef.current();
+  }, [edgeBlur]);
 
   useEffect(() => {
     const canvas = outputCanvasRef.current;
@@ -273,7 +294,7 @@ export default function PhotoEdgeEditor({
       }
       const editedMask = await canvasToPng(mask);
       if (!blob || !editedMask) throw new Error("照片保存失败，请重试");
-      onApply({ blob, quality, editedMaskBlob: editedMask, background });
+      onApply({ blob, quality, editedMaskBlob: editedMask, background, edgeBlur });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "照片保存失败，请重试");
     } finally {
@@ -298,6 +319,7 @@ export default function PhotoEdgeEditor({
           <button type="button" className={mode === "restore" ? "active" : ""} aria-pressed={mode === "restore"} onClick={() => setMode("restore")}>恢复头发</button>
         </div>
         <label className="edge-brush-size">笔刷大小 <input type="range" min="6" max="36" value={brushSize} onChange={(event) => setBrushSize(Number(event.target.value))} /> <span>{brushSize}px</span></label>
+        <label className="edge-softness">边缘柔化 <input type="range" min="0" max="4" step="0.2" value={edgeBlur} onChange={(event) => setEdgeBlur(Number(event.target.value))} /> <span>{edgeBlur === 0 ? "关闭" : `${edgeBlur.toFixed(1)}px`}</span></label>
         <button className="edge-undo" type="button" disabled={!undoCount} onClick={undoStroke}>撤销</button>
       </div>
 
@@ -336,12 +358,13 @@ export default function PhotoEdgeEditor({
           </div>
         </div>
       </div>
-      <p className="edge-editor-hint" id="edge-editor-instructions">擦除会去掉涂到的部分，恢复会补回原照片；笔刷边缘自动柔化。圆圈显示影响范围，可切换底色检查发丝边缘。</p>
+      <p className="edge-editor-hint" id="edge-editor-instructions">蒙版边缘会按所选高斯半径实时柔化。擦除会去掉涂到的部分，恢复会补回原照片；圆圈显示笔刷范围。</p>
       <div className="edge-editor-actions">
         <button className="button secondary" type="button" onClick={onCancel}>取消</button>
         <button className="button primary" type="button" disabled={!ready || saving} onClick={applyEdits}>{saving ? "正在保存…" : "应用修边"}</button>
       </div>
       <canvas ref={maskCanvasRef} className="file-input-hidden" aria-hidden="true" />
+      <canvas ref={softenedMaskCanvasRef} className="file-input-hidden" aria-hidden="true" />
       <canvas ref={layerCanvasRef} className="file-input-hidden" aria-hidden="true" />
     </section>
     </div>
