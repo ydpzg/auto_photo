@@ -904,7 +904,8 @@ async function getImageSegmenter() {
 
 function maskToBlob(
   mask: import("@mediapipe/tasks-vision").MPMask,
-  threshold = 0.08
+  edgeStart = 0.12,
+  edgeEnd = 0.78
 ): Promise<Blob> {
   const confidence = mask.getAsFloat32Array();
   const maskCanvas = document.createElement("canvas");
@@ -915,7 +916,11 @@ function maskToBlob(
 
   const pixels = maskContext.createImageData(mask.width, mask.height);
   for (let index = 0; index < confidence.length; index += 1) {
-    const alpha = Math.max(0, Math.min(1, (confidence[index] - threshold) / (1 - threshold)));
+    // Drop uncertain background pixels, while keeping a gradual transition for hair
+    // and other soft edges. A linear ramp from a very low threshold leaves a faint
+    // halo around subjects when the source background contrasts with the new one.
+    const normalized = Math.max(0, Math.min(1, (confidence[index] - edgeStart) / (edgeEnd - edgeStart)));
+    const alpha = normalized * normalized * (3 - 2 * normalized);
     const target = index * 4;
     pixels.data[target] = 255;
     pixels.data[target + 1] = 255;
