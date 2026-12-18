@@ -564,6 +564,15 @@ export default function PhotoStudio() {
         })}
       </ol>
 
+      <input
+        ref={replacePhotoInputRef}
+        className="file-input-hidden"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        aria-label="选择替换照片"
+        onChange={(event) => { const file = event.target.files?.[0]; if (file) selectPortrait(file); event.currentTarget.value = ""; }}
+      />
+
       {!requirementsReady && (
         <div className="wizard-stage requirement-stage">
           <div className="input-panel">
@@ -600,7 +609,7 @@ export default function PhotoStudio() {
                   </ImageDropzone>
                   <p>也可以只上传截图，不用输入文字</p>
                 </div>
-                <details className="examples-disclosure">
+                <details className="examples-disclosure" open>
                   <summary>没有要求文字？试试下面的例子</summary>
                   <div className="example-row">
                     {EXAMPLE_REQUIREMENTS.map((example) => (
@@ -766,7 +775,6 @@ export default function PhotoStudio() {
                       onComplete={setCropArea}
                     />
                     <button className="replace-photo-button" type="button" onClick={() => replacePhotoInputRef.current?.click()}>换一张照片</button>
-                    <input ref={replacePhotoInputRef} className="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择替换照片" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectPortrait(file); event.currentTarget.value = ""; }} />
                     <details className="advanced-settings">
                       <summary>背景颜色</summary>
                       <label className="toggle-row"><input type="checkbox" checked={removeBg} onChange={(event) => setRemoveBg(event.target.checked)} disabled={spec.background === "keep"} /><span><strong>自动更换背景</strong><small>首次更换时需加载组件，约 5–15 秒；照片在本地处理</small></span></label>
@@ -810,6 +818,14 @@ export default function PhotoStudio() {
             >
               {unlocked ? "再次下载" : exceedsLimit ? "仍要下载（超出限制）" : "下载照片"}
             </button>
+            <div className="result-actions">
+              <button className="button secondary full" type="button" onClick={() => replacePhotoInputRef.current?.click()}>
+                重新上传照片
+              </button>
+              <button className="text-link-button" type="button" onClick={returnToRequirements}>
+                报名要求不对？返回修改
+              </button>
+            </div>
             <p className="field-hint">目前限时免费，无需支付。下载前请核对尺寸、文件大小和底色。</p>
           </div>
         </div>

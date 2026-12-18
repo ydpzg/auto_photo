@@ -497,6 +497,8 @@ textarea, select, input[type="number"] { border-radius: 9px; background: #fbfcfe
 .photo-step .toggle-row { margin-top: 12px; }
 .photo-step .replace-photo-button { margin: 0 0 8px; }
 .result-info .button.primary { border-radius: 10px; }
+.result-actions { display: grid; gap: 8px; margin-top: 10px; }
+.result-actions .text-link-button { justify-self: center; }
 
 @media (max-width: 600px) {
   .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
