@@ -15,7 +15,8 @@ export type AnalyticsEvent =
 export type EventProperties = Record<string, string | number | boolean | null>;
 
 // Bump this when the kinds or purpose of analytics data change so returning visitors are asked again.
-const CONSENT_KEY = "auto-photo-analytics-consent-v2";
+const CONSENT_KEY = "auto-photo-analytics-consent-v3";
+const OVERSEAS_CONSENT_KEY = "auto-photo-overseas-consent-v3";
 const VISITOR_KEY = "auto-photo-visitor-id";
 const STORAGE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -47,6 +48,21 @@ export function getAnalyticsConsent(): "accepted" | "rejected" | null {
   return value === "accepted" || value === "rejected" ? value : null;
 }
 
+export function getOverseasConsent(): boolean {
+  if (typeof window === "undefined") return false;
+  let value: string | null = null;
+  try { value = window.localStorage.getItem(OVERSEAS_CONSENT_KEY); } catch { /* use the first-party cookie fallback */ }
+  value ??= readCookie(OVERSEAS_CONSENT_KEY);
+  return value === "accepted";
+}
+
+export function saveOverseasConsent(accepted: boolean) {
+  if (typeof window === "undefined") return;
+  const value = accepted ? "accepted" : "rejected";
+  try { window.localStorage.setItem(OVERSEAS_CONSENT_KEY, value); } catch { /* use the first-party cookie fallback */ }
+  writeCookie(OVERSEAS_CONSENT_KEY, value);
+}
+
 export function setAnalyticsConsent(value: "accepted" | "rejected") {
   let visitorId: string | null = null;
   try {
@@ -56,6 +72,7 @@ export function setAnalyticsConsent(value: "accepted" | "rejected") {
   visitorId ??= readCookie(VISITOR_KEY);
   writeCookie(CONSENT_KEY, value);
   if (value === "rejected") {
+    saveOverseasConsent(false);
     try { window.localStorage.removeItem(VISITOR_KEY); } catch { /* remove the cookie copy below */ }
     deleteCookie(VISITOR_KEY);
     if (visitorId) {
